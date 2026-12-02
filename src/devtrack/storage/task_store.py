@@ -12,6 +12,8 @@ TASK_PRIORITIES = ("none", "low", "medium", "high")
 MAX_TITLE_LENGTH = 200
 MAX_NOTES_LENGTH = 4000
 REMIND_FORMAT = "%Y-%m-%dT%H:%M"
+# Anything outside this is a mistyped year, and repeats cannot walk from it.
+YEARS = range(2000, 2101)
 # "Leave it as it is" for updates (reminder and repeat).
 _KEEP = object()
 
@@ -92,6 +94,8 @@ class SQLiteTaskStore:
             raise ValueError("Task notes are too long.")
         if due_date is not None and not isinstance(due_date, date):
             raise ValueError("Due date must be a date.")
+        if due_date is not None and due_date.year not in YEARS:
+            raise ValueError("Check the year of the due date.")
         if priority not in TASK_PRIORITIES:
             raise ValueError("Priority must be none, low, medium or high.")
         if status not in TASK_STATUSES:
@@ -112,11 +116,12 @@ class SQLiteTaskStore:
         if remind_at is None:
             return None
         try:
-            return datetime.strptime(remind_at, REMIND_FORMAT).strftime(
-                REMIND_FORMAT
-            )
+            moment = datetime.strptime(remind_at, REMIND_FORMAT)
         except (TypeError, ValueError):
             raise ValueError("Reminder must be a date and time.") from None
+        if moment.year not in YEARS:
+            raise ValueError("Check the year of the reminder.")
+        return moment.strftime(REMIND_FORMAT)
 
     @staticmethod
     def _validate_repeat(repeat):

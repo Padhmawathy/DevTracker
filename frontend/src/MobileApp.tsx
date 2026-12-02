@@ -180,6 +180,13 @@ export default function MobileApp() {
         {tab === "more" && <More />}
       </main>
 
+      {/* Keeps scrolled content from showing behind the phone's clock and icons. */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-x-0 top-0 z-30"
+        style={{ height: "env(safe-area-inset-top)", background: "var(--ui-page)" }}
+      />
+
       <TabBar active={tab} onSelect={open} />
     </div>
   );

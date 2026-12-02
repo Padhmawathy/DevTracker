@@ -350,6 +350,7 @@ function parseTask(data: StoreData, body: unknown) {
   const notes = trimOrNull(str(b.notes, "Task notes", { max: 4000 }));
   const due = str(b.due_date, "Due date");
   if (due !== null && !isValidDate(due)) throw new HttpError(422, "Due date must be a date.");
+  if (due !== null && !isLikelyYear(due)) throw new HttpError(422, "Check the year of the due date.");
   const priority = oneOf(b.priority, TASK_PRIORITIES, "none", "Priority must be none, low, medium or high.");
   const status = oneOf(b.status, TASK_STATUSES, "todo", "Status must be todo, in_progress or done.");
   const job_id = intOrNull(b.job_id, "Job");
@@ -360,10 +361,14 @@ function parseTask(data: StoreData, body: unknown) {
     remind_at = str(b.remind_at, "Reminder");
     if (remind_at !== null && !REMIND_PATTERN.test(remind_at)) throw new HttpError(422, "Reminder must be a date and time.");
     if (remind_at !== null && !isValidDate(remind_at.slice(0, 10))) throw new HttpError(422, "Reminder must be a date and time.");
+    if (remind_at !== null && !isLikelyYear(remind_at)) throw new HttpError(422, "Check the year of the reminder.");
   }
   const repeat = b.repeat === undefined ? undefined : oneOf(b.repeat, REPEATS, "none", "Unknown repeat.");
   return { title, notes, due_date: due, priority, status, job_id, remind_at, repeat };
 }
+
+/** Anything outside this is a mistyped year, and repeats cannot walk from it. */
+const isLikelyYear = (iso: string) => iso >= "2000" && iso < "2101";
 
 const REMIND_PATTERN = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;
 

@@ -77,14 +77,33 @@ type Draft = {
   repeat: Repeat;
 };
 
-const TASK_REPEATS: { value: Repeat; label: string }[] = [
-  { value: "none", label: "Never" },
-  { value: "daily", label: "Every day" },
-  { value: "weekdays", label: "Every weekday" },
-  { value: "weekly", label: "Every week" },
-  { value: "monthly", label: "Every month" },
-  { value: "yearly", label: "Every year" },
-];
+/** Older tasks and phone backups can carry other repeats; show them as they are. */
+const REPEAT_LABELS: Record<Repeat, string> = {
+  none: "Every day",
+  daily: "Every day",
+  weekdays: "Every weekday",
+  weekly: "Every week",
+  monthly: "Every month",
+  yearly: "Every year",
+};
+
+/** A task either repeats (daily) or it doesn't: one switch. */
+function RepeatRow({ value, onChange }: { value: Repeat; onChange: (repeat: Repeat) => void }) {
+  return (
+    <label className="cal-row cursor-pointer">
+      <span className="cal-row-label">Repeat</span>
+      <span className="min-w-0 flex-1 text-[14px]">{REPEAT_LABELS[value]}</span>
+      <input
+        type="checkbox"
+        role="switch"
+        className="ui-switch"
+        checked={value !== "none"}
+        onChange={(e) => onChange(e.target.checked ? "daily" : "none")}
+        aria-label={`Repeat ${REPEAT_LABELS[value].toLowerCase()}`}
+      />
+    </label>
+  );
+}
 
 function toDraft(task: Task): Draft {
   return {
@@ -503,45 +522,42 @@ export default function Tasks() {
               )}
              </div>
              {quickRemindOpen && (
-              <div className="mt-2 flex flex-wrap items-center gap-3 pl-[32px]">
-                <input
-                  type="datetime-local"
-                  value={quickRemind}
-                  onChange={(e) => setQuickRemind(e.target.value.slice(0, 16))}
-                  className="cal-field"
-                  aria-label="Remind me at"
-                />
-                <select
-                  value={quickRepeat}
-                  onChange={(e) => setQuickRepeat(e.target.value as Repeat)}
-                  className="cal-field !w-auto"
-                  aria-label="Repeat"
-                >
-                  {TASK_REPEATS.map((r) => (
-                    <option key={r.value} value={r.value}>{r.label}</option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className="cal-link-btn shrink-0"
-                  onClick={() => {
-                    setQuickRemind("");
-                    setQuickRepeat("none");
-                    setQuickRemindOpen(false);
-                  }}
-                >
-                  Clear
-                </button>
-                <button
-                  type="button"
-                  className="cal-pill cal-pill-primary ml-auto shrink-0"
-                  onClick={() => {
-                    setQuickRemindOpen(false);
-                    quickRef.current?.focus();
-                  }}
-                >
-                  Done
-                </button>
+              <div className="mt-2 space-y-2">
+                <div className="cal-group">
+                  <label className="cal-row">
+                    <span className="sr-only">Remind me at</span>
+                    <input
+                      type="datetime-local"
+                      value={quickRemind}
+                      onChange={(e) => setQuickRemind(e.target.value.slice(0, 16))}
+                      className="cal-field"
+                    />
+                  </label>
+                  <RepeatRow value={quickRepeat} onChange={setQuickRepeat} />
+                </div>
+                <div className="flex items-center justify-between px-1">
+                  <button
+                    type="button"
+                    className="cal-link-btn"
+                    onClick={() => {
+                      setQuickRemind("");
+                      setQuickRepeat("none");
+                      setQuickRemindOpen(false);
+                    }}
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    className="cal-pill cal-pill-primary"
+                    onClick={() => {
+                      setQuickRemindOpen(false);
+                      quickRef.current?.focus();
+                    }}
+                  >
+                    Done
+                  </button>
+                </div>
               </div>
              )}
             </form>
@@ -651,18 +667,17 @@ export default function Tasks() {
                       )}
                     </label>
                   )}
-                  <label className="cal-row">
-                    <span className="cal-row-label">Repeat</span>
-                    <select
-                      value={draft.repeat}
-                      onChange={(e) => setDraft({ ...draft, repeat: e.target.value as Repeat })}
-                      className="cal-field"
-                    >
-                      {TASK_REPEATS.map((r) => (
-                        <option key={r.value} value={r.value}>{r.label}</option>
-                      ))}
-                    </select>
-                  </label>
+                  <RepeatRow
+                    value={draft.repeat}
+                    onChange={(repeat) =>
+                      setDraft({
+                        ...draft,
+                        repeat,
+                        // A repeat needs a time to ring at.
+                        remind_at: repeat !== "none" && !draft.remind_at ? defaultReminder(draft.due_date) : draft.remind_at,
+                      })
+                    }
+                  />
                   {(editorJobs.length > 0 || draft.job_id !== "") && (
                   <label className="cal-row">
                     <span className="cal-row-label">Client</span>
@@ -701,16 +716,22 @@ export default function Tasks() {
                 </div>
               </div>
 
-              {dirty && (
-                <div className="flex shrink-0 justify-end gap-2">
-                  <button type="button" className="cal-pill" onClick={() => setDraft(toDraft(selectedTask))}>
-                    Revert
+              <div className="flex shrink-0 justify-end gap-2">
+                {dirty ? (
+                  <>
+                    <button key="revert" type="button" className="cal-pill" onClick={() => setDraft(toDraft(selectedTask))}>
+                      Revert
+                    </button>
+                    <button key="save" type="submit" disabled={saving} className="cal-pill cal-pill-primary">
+                      {saving ? "Saving…" : "Save"}
+                    </button>
+                  </>
+                ) : (
+                  <button key="done" type="button" className="cal-pill cal-pill-primary" onClick={() => selectTask(null)}>
+                    Done
                   </button>
-                  <button type="submit" disabled={saving} className="cal-pill cal-pill-primary">
-                    {saving ? "Saving…" : "Save"}
-                  </button>
-                </div>
-              )}
+                )}
+              </div>
             </form>
           </aside>
         )}
