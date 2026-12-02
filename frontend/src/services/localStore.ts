@@ -594,15 +594,26 @@ export function handleLocalRequest(data: StoreData, req: LocalRequest, now: Date
           Object.assign(task, v, { updated_at: stamp, completed_at, remind_at, repeat });
           // Finishing a repeating task schedules the next one.
           if (justCompleted && repeat !== "none") {
-            const from = task.due_date ?? stamp.slice(0, 10);
-            const nextDue = nextRepeatDate(from, repeat);
+            const today = stamp.slice(0, 10);
+            const from = task.due_date ?? task.remind_at?.slice(0, 10) ?? today;
+            // An overdue task moves past today instead of onto a missed date.
+            let nextDue = nextRepeatDate(from, repeat);
+            while (nextDue <= today) nextDue = nextRepeatDate(from, repeat, nextDue);
             const shift = daysBetween(from, nextDue);
+            let nextRemind: string | null = null;
+            if (task.remind_at) {
+              const time = task.remind_at.slice(10);
+              const anchor = addDays(task.remind_at.slice(0, 10), shift);
+              let day = anchor;
+              while (`${day}${time}` <= stamp.slice(0, 16)) day = nextRepeatDate(anchor, repeat, day);
+              nextRemind = `${day}${time}`;
+            }
             data.tasks.push({
               ...task,
               id: data.next_id.tasks++,
               status: "todo",
               due_date: nextDue,
-              remind_at: task.remind_at ? `${addDays(task.remind_at.slice(0, 10), shift)}${task.remind_at.slice(10)}` : null,
+              remind_at: nextRemind,
               created_at: stamp,
               updated_at: stamp,
               completed_at: null,

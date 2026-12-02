@@ -2,7 +2,7 @@
  * Works out which reminder notifications should be scheduled on the phone.
  * Pure (no I/O) so it can be unit-tested; reminders.ts does the scheduling.
  */
-import { eventOccurrences, type StoreData } from "./localStore.ts";
+import { eventOccurrences, nextRepeatDate, type StoreData } from "./localStore.ts";
 
 export interface PlannedReminder {
   /** Stable notification id (32-bit int). */
@@ -12,9 +12,12 @@ export interface PlannedReminder {
   body: string;
 }
 
-/** Ids we own: tasks 1,000,000+, events 2,000,000+ (never collide with others). */
+/** Ids we own: tasks 1,000,000+, events 2,000,000+, repeating tasks 500,000,000+. */
 export const TASK_ID_BASE = 1_000_000;
 export const EVENT_ID_BASE = 2_000_000;
+export const REPEAT_TASK_ID_BASE = 500_000_000;
+/** How many upcoming occurrences of one repeating task can be scheduled. */
+const IDS_PER_TASK = 100;
 export const isOurReminderId = (id: number) => id >= TASK_ID_BASE && id < 1_000_000_000;
 
 /** All-day events remind relative to 9:00 that morning. */
@@ -48,20 +51,30 @@ function dayWord(start: Date, now: Date): string {
  * hold, so only the next `horizonDays` and at most `max` are planned; the plan
  * is refreshed every time the app opens or data changes.
  */
-export function planReminders(data: StoreData, now: Date, horizonDays = 30, max = 60): PlannedReminder[] {
+export function planReminders(data: StoreData, now: Date, horizonDays = 30, max = 200): PlannedReminder[] {
   const horizon = new Date(now.getTime() + horizonDays * 86_400_000);
   const out: PlannedReminder[] = [];
 
   for (const t of data.tasks) {
     if (t.status === "done" || !t.remind_at) continue;
-    const at = localDate(t.remind_at.slice(0, 10), t.remind_at.slice(11, 16));
-    if (at <= now || at > horizon) continue;
-    out.push({
-      id: TASK_ID_BASE + t.id,
-      at,
-      title: t.title,
-      body: t.due_date && t.due_date < iso(at) ? "Overdue task" : "Task reminder",
-    });
+    const anchor = t.remind_at.slice(0, 10);
+    const time = t.remind_at.slice(11, 16);
+    const repeat = t.repeat ?? "none";
+    const add = (id: number, at: Date) =>
+      out.push({ id, at, title: t.title, body: t.due_date && t.due_date < iso(at) ? "Overdue task" : "Task reminder" });
+
+    if (repeat === "none") {
+      const at = localDate(anchor, time);
+      if (at > now && at <= horizon) add(TASK_ID_BASE + t.id, at);
+      continue;
+    }
+    // A repeating task rings on every occurrence while it is still open.
+    for (let day = anchor, count = 0, i = 0; count < IDS_PER_TASK && i < 20000; i++) {
+      const at = localDate(day, time);
+      if (at > horizon) break;
+      if (at > now) add(REPEAT_TASK_ID_BASE + t.id * IDS_PER_TASK + count++, at);
+      day = nextRepeatDate(anchor, repeat, day);
+    }
   }
 
   // Look back a week too: an event can start after its reminder time has passed.

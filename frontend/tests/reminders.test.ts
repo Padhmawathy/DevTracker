@@ -55,8 +55,8 @@ test("plans upcoming reminders, soonest first, skipping past and done ones", () 
 
 test("caps the number of scheduled reminders", () => {
   const data = emptyStore();
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 250; i++) {
     call(data, "POST", "/api/tasks", task({ title: `T${i}`, remind_at: `2026-11-${String(19 + (i % 10)).padStart(2, "0")}T09:00` }));
   }
-  assert.equal(planReminders(data, NOW).length, 60);
+  assert.equal(planReminders(data, NOW).length, 200);
 });

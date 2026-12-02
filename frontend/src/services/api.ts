@@ -531,7 +531,7 @@ export async function deleteWorkEntry(id: number): Promise<void> {
 // ==========================================
 
 export type TaskStatus = "todo" | "in_progress" | "done";
-/** How often a phone task or event repeats. */
+/** How often a task or event repeats. */
 export type Repeat = "none" | "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
 export type TaskPriority = "none" | "low" | "medium" | "high";
 
@@ -549,9 +549,9 @@ export interface Task {
   created_at: string;
   updated_at: string;
   completed_at: string | null;
-  /** Phone app only: local "YYYY-MM-DDTHH:MM" to send a reminder. */
+  /** Local "YYYY-MM-DDTHH:MM" to send a reminder. */
   remind_at?: string | null;
-  /** Phone app only: when done, the next one is created automatically. */
+  /** The reminder rings on each occurrence; finishing creates the next task. */
   repeat?: Repeat;
 }
 
@@ -564,7 +564,7 @@ export interface TaskPayload {
   job_id: number | null;
   /** Local "YYYY-MM-DDTHH:MM". Leave out to keep the current reminder. */
   remind_at?: string | null;
-  /** Phone app only. Leave out to keep the current setting. */
+  /** Leave out to keep the current setting. */
   repeat?: Repeat;
 }
 

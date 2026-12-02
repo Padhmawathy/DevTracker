@@ -14,7 +14,6 @@ import {
 } from "../services/api";
 import JobMark from "../components/JobMark";
 import { useBackClose } from "../lib/useBackClose";
-import { IS_MOBILE } from "../lib/platform";
 import { defaultReminder } from "../lib/dates";
 import { ensureNotificationPermission } from "../services/reminders";
 import { BellIcon, ListBadge, PriorityFlag, RepeatIcon } from "../components/TaskIcons";
@@ -73,9 +72,8 @@ type Draft = {
   priority: TaskPriority;
   status: TaskStatus;
   job_id: string;
-  /** Phone only: "YYYY-MM-DDTHH:MM" or "". */
+  /** "YYYY-MM-DDTHH:MM" or "". */
   remind_at: string;
-  /** Phone only. */
   repeat: Repeat;
 };
 
@@ -110,7 +108,7 @@ function draftToPayload(draft: Draft): TaskPayload {
     status: draft.status,
     job_id: draft.job_id ? Number(draft.job_id) : null,
     remind_at: draft.remind_at || null,
-    ...(IS_MOBILE ? { repeat: draft.repeat } : {}),
+    repeat: draft.repeat,
   };
 }
 
@@ -123,7 +121,7 @@ function taskToPayload(task: Task, overrides: Partial<TaskPayload> = {}): TaskPa
     status: task.status,
     job_id: task.job_id,
     remind_at: task.remind_at ?? null,
-    ...(IS_MOBILE ? { repeat: task.repeat ?? "none" } : {}),
+    repeat: task.repeat ?? "none",
     ...overrides,
   };
 }
@@ -142,6 +140,7 @@ export default function Tasks() {
   // An optional reminder set while the task is being created.
   const [quickRemind, setQuickRemind] = useState("");
   const [quickRemindOpen, setQuickRemindOpen] = useState(false);
+  const [quickRepeat, setQuickRepeat] = useState<Repeat>("none");
   const [adding, setAdding] = useState(false);
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -254,11 +253,12 @@ export default function Tasks() {
         status: "todo",
         job_id: jobFilter,
         remind_at: remind || null,
-        ...(IS_MOBILE ? { repeat: "none" as Repeat } : {}),
+        repeat: quickRepeat,
       });
       setTasks((current) => [...current, created]);
       setQuickTitle("");
       setQuickRemind("");
+      setQuickRepeat("none");
       setQuickRemindOpen(false);
       if (!allowed) {
         setError("Saved, but notifications are off for DevTrack, so the reminder won’t ring. Turn them on in Android Settings → Apps → DevTrack.");
@@ -492,7 +492,7 @@ export default function Tasks() {
               )}
              </div>
              {quickRemindOpen && (
-              <div className="mt-2 flex items-center gap-3 pl-[32px]">
+              <div className="mt-2 flex flex-wrap items-center gap-3 pl-[32px]">
                 <input
                   type="datetime-local"
                   value={quickRemind}
@@ -500,11 +500,22 @@ export default function Tasks() {
                   className="cal-field"
                   aria-label="Remind me at"
                 />
+                <select
+                  value={quickRepeat}
+                  onChange={(e) => setQuickRepeat(e.target.value as Repeat)}
+                  className="cal-field !w-auto"
+                  aria-label="Repeat"
+                >
+                  {TASK_REPEATS.map((r) => (
+                    <option key={r.value} value={r.value}>{r.label}</option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   className="cal-link-btn shrink-0"
                   onClick={() => {
                     setQuickRemind("");
+                    setQuickRepeat("none");
                     setQuickRemindOpen(false);
                   }}
                 >
@@ -619,20 +630,18 @@ export default function Tasks() {
                       )}
                     </label>
                   )}
-                  {IS_MOBILE && (
-                    <label className="cal-row">
-                      <span className="cal-row-label">Repeat</span>
-                      <select
-                        value={draft.repeat}
-                        onChange={(e) => setDraft({ ...draft, repeat: e.target.value as Repeat })}
-                        className="cal-field"
-                      >
-                        {TASK_REPEATS.map((r) => (
-                          <option key={r.value} value={r.value}>{r.label}</option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
+                  <label className="cal-row">
+                    <span className="cal-row-label">Repeat</span>
+                    <select
+                      value={draft.repeat}
+                      onChange={(e) => setDraft({ ...draft, repeat: e.target.value as Repeat })}
+                      className="cal-field"
+                    >
+                      {TASK_REPEATS.map((r) => (
+                        <option key={r.value} value={r.value}>{r.label}</option>
+                      ))}
+                    </select>
+                  </label>
                   {(editorJobs.length > 0 || draft.job_id !== "") && (
                   <label className="cal-row">
                     <span className="cal-row-label">Client</span>

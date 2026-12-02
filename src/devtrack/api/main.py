@@ -572,6 +572,10 @@ class TaskRequest(BaseModel):
     job_id: int | None = None
     # Local time "YYYY-MM-DDTHH:MM". Left out of an update, it is kept.
     remind_at: str | None = Field(default=None, max_length=16)
+    # Left out of an update, it is kept.
+    repeat: Literal[
+        "none", "daily", "weekdays", "weekly", "monthly", "yearly"
+    ] = "none"
 
 
 def _task_error(exc: Exception) -> HTTPException:
@@ -599,8 +603,9 @@ def create_task(payload: TaskRequest):
 def update_task(task_id: int, payload: TaskRequest):
     try:
         fields = payload.model_dump()
-        if "remind_at" not in payload.model_fields_set:
-            del fields["remind_at"]
+        for name in ("remind_at", "repeat"):
+            if name not in payload.model_fields_set:
+                del fields[name]
         return SQLiteTaskStore().update_task(task_id, **fields)
     except (ValueError, LookupError) as exc:
         raise _task_error(exc) from exc

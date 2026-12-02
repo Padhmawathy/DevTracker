@@ -85,3 +85,19 @@ test("repeating event reminders are planned for each upcoming occurrence", () =>
   assert.equal(new Set(plan.map((p) => p.id)).size, 3);
   assert.equal(plan[0].at.getTime(), new Date(2026, 10, 18, 17, 45).getTime());
 });
+
+test("an open repeating task is reminded on every occurrence", () => {
+  const data = emptyStore();
+  call(data, "POST", "/api/tasks", task({ due_date: "2026-11-16", repeat: "daily", remind_at: "2026-11-16T18:00" }));
+  const plan = planReminders(data, NOW, 3);
+  assert.deepEqual(plan.map((p) => p.at.getDate()), [18, 19, 20]);
+  assert.equal(new Set(plan.map((p) => p.id)).size, 3);
+});
+
+test("finishing an overdue repeating task moves past the missed days", () => {
+  const data = emptyStore();
+  call(data, "POST", "/api/tasks", task({ due_date: "2026-11-10", repeat: "daily", remind_at: "2026-11-10T08:00" }));
+  call(data, "PUT", "/api/tasks/1", task({ due_date: "2026-11-10", status: "done" }));
+  assert.equal(data.tasks[1].due_date, "2026-11-19");
+  assert.equal(data.tasks[1].remind_at, "2026-11-19T08:00");
+});

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import AppIcon from "./components/AppIcon";
 import TabBar, { type TabKey } from "./components/TabBar";
@@ -9,6 +9,7 @@ import MobileCalendar from "./pages/MobileCalendar";
 import Notes from "./pages/Notes";
 import { getThemePreference, setThemePreference, type ThemePreference } from "./theme";
 import { IS_ANDROID } from "./lib/platform";
+import { useSwipeTabs } from "./lib/useSwipeTabs";
 import { getDeveloperProfile, updateDeveloperProfile, type DeveloperProfile } from "./services/api";
 import "./pages/calendar.css";
 
@@ -144,9 +145,23 @@ export default function MobileApp() {
     window.scrollTo({ top: 0 });
   }
 
+  const page = useRef<HTMLElement>(null);
+  const swipe = useSwipeTabs((step) => {
+    const next = TAB_KEYS[TAB_KEYS.indexOf(tab) + step];
+    if (!next) return;
+    open(next);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // The new section slides in from the side the finger came from.
+    page.current?.animate(
+      [{ transform: `translateX(${step * 32}px)`, opacity: 0.35 }, { transform: "none", opacity: 1 }],
+      { duration: 220, easing: "ease-out" },
+    );
+  });
+
   return (
-    <div className="min-h-screen text-[var(--dx-heading)]">
+    <div className="min-h-screen overflow-x-clip text-[var(--dx-heading)]" {...swipe}>
       <main
+        ref={page}
         className="mx-auto w-full max-w-[640px] px-4"
         style={{
           paddingTop: "calc(env(safe-area-inset-top) + 16px)",
