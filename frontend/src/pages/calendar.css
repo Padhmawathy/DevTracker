@@ -152,8 +152,14 @@
    Declared after .cal-group so it overrides its overflow: hidden. */
 .cal-scroll {
   overflow-y: auto;
-  overscroll-behavior: contain;
   scrollbar-gutter: stable;
+}
+/* Only where panels have a fixed height. On the phone the page itself scrolls,
+   and "contain" on a list that has nothing to scroll swallows the swipe. */
+@media (min-width: 1024px) {
+  .cal-scroll {
+    overscroll-behavior: contain;
+  }
 }
 
 .cal-row {
