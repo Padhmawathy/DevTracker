@@ -145,7 +145,7 @@ export default function MobileApp() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--ui-page)] text-[var(--dx-heading)]">
+    <div className="min-h-screen text-[var(--dx-heading)]">
       <main
         className="mx-auto w-full max-w-[640px] px-4"
         style={{

@@ -476,6 +476,17 @@ async function sendJson<T>(
   return response.json();
 }
 
+export function updateCheckIn(
+  id: number,
+  payload: { project_name: string; work_description: string; category: string }
+): Promise<DeveloperCheckIn> {
+  return sendJson(`/api/checkins/${id}`, "PUT", payload, "Failed to save check-in");
+}
+
+export async function deleteCheckIn(id: number): Promise<void> {
+  await sendJson(`/api/checkins/${id}/delete`, "POST", {}, "Failed to delete check-in");
+}
+
 export async function getJobs(): Promise<Job[]> {
   const response = await apiFetch("/api/jobs");
   if (!response.ok) throw await readError(response, "Failed to load jobs");
@@ -551,7 +562,7 @@ export interface TaskPayload {
   priority: TaskPriority;
   status: TaskStatus;
   job_id: number | null;
-  /** Phone app only. Leave out to keep the current reminder. */
+  /** Local "YYYY-MM-DDTHH:MM". Leave out to keep the current reminder. */
   remind_at?: string | null;
   /** Phone app only. Leave out to keep the current setting. */
   repeat?: Repeat;

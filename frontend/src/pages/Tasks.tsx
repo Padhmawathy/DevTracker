@@ -15,16 +15,18 @@ import {
 import JobMark from "../components/JobMark";
 import { useBackClose } from "../lib/useBackClose";
 import { IS_MOBILE } from "../lib/platform";
+import { defaultReminder } from "../lib/dates";
 import { ensureNotificationPermission } from "../services/reminders";
+import { BellIcon, ListBadge, PriorityFlag, RepeatIcon } from "../components/TaskIcons";
 import "./calendar.css";
 
 type SmartList = "today" | "scheduled" | "all" | "completed";
 type ListKey = SmartList | `job:${number}`;
 
 const SMART_LISTS: { key: SmartList; label: string; color: string; icon: string }[] = [
-  { key: "today", label: "Today", color: "#0a84ff", icon: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" },
+  { key: "today", label: "Today", color: "#0a84ff", icon: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" },
   { key: "scheduled", label: "Scheduled", color: "#ff453a", icon: "M4 9h16M8 3v4M16 3v4M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" },
-  { key: "all", label: "All", color: "#636366", icon: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" },
+  { key: "all", label: "All", color: "#636366", icon: "M4 13l2.5-7h11L20 13M4 13v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5M4 13h4.5a3.5 3.5 0 0 0 7 0H20" },
   { key: "completed", label: "Completed", color: "#30d158", icon: "m5 12 4.5 4.5L19 7" },
 ];
 
@@ -40,13 +42,6 @@ const STATUSES: { value: TaskStatus; label: string }[] = [
   { value: "in_progress", label: "In progress" },
   { value: "done", label: "Done" },
 ];
-
-const PRIORITY_MARK: Record<TaskPriority, string> = {
-  none: "",
-  low: "!",
-  medium: "!!",
-  high: "!!!",
-};
 
 function toIso(d: Date): string {
   const y = d.getFullYear();
@@ -114,7 +109,8 @@ function draftToPayload(draft: Draft): TaskPayload {
     priority: draft.priority,
     status: draft.status,
     job_id: draft.job_id ? Number(draft.job_id) : null,
-    ...(IS_MOBILE ? { remind_at: draft.remind_at || null, repeat: draft.repeat } : {}),
+    remind_at: draft.remind_at || null,
+    ...(IS_MOBILE ? { repeat: draft.repeat } : {}),
   };
 }
 
@@ -126,7 +122,8 @@ function taskToPayload(task: Task, overrides: Partial<TaskPayload> = {}): TaskPa
     priority: task.priority,
     status: task.status,
     job_id: task.job_id,
-    ...(IS_MOBILE ? { remind_at: task.remind_at ?? null, repeat: task.repeat ?? "none" } : {}),
+    remind_at: task.remind_at ?? null,
+    ...(IS_MOBILE ? { repeat: task.repeat ?? "none" } : {}),
     ...overrides,
   };
 }
@@ -142,6 +139,9 @@ export default function Tasks() {
   const [listKey, setListKey] = useState<ListKey>("today");
   const [showCompleted, setShowCompleted] = useState(false);
   const [quickTitle, setQuickTitle] = useState("");
+  // An optional reminder set while the task is being created.
+  const [quickRemind, setQuickRemind] = useState("");
+  const [quickRemindOpen, setQuickRemindOpen] = useState(false);
   const [adding, setAdding] = useState(false);
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -215,7 +215,8 @@ export default function Tasks() {
   const currentJob = jobFilter != null ? jobs.find((j) => j.id === jobFilter) : undefined;
   const smart = SMART_LISTS.find((l) => l.key === listKey);
   const listTitle = smart?.label ?? currentJob?.name ?? "Tasks";
-  const listColor = smart?.color ?? currentJob?.color ?? "#0a84ff";
+  // Smart lists tick in their own colour; client lists stay grey.
+  const listColor = smart?.color ?? (currentJob ? "#8e8e93" : "#0a84ff");
 
   const dirty =
     !!selectedTask && !!draft &&
@@ -243,6 +244,8 @@ export default function Tasks() {
     setAdding(true);
     setError("");
     try {
+      const remind = quickRemind;
+      const allowed = !remind || (await ensureNotificationPermission());
       const created = await createTask({
         title,
         notes: null,
@@ -250,9 +253,16 @@ export default function Tasks() {
         priority: "none",
         status: "todo",
         job_id: jobFilter,
+        remind_at: remind || null,
+        ...(IS_MOBILE ? { repeat: "none" as Repeat } : {}),
       });
       setTasks((current) => [...current, created]);
       setQuickTitle("");
+      setQuickRemind("");
+      setQuickRemindOpen(false);
+      if (!allowed) {
+        setError("Saved, but notifications are off for DevTrack, so the reminder won’t ring. Turn them on in Android Settings → Apps → DevTrack.");
+      }
       quickRef.current?.focus();
       setRefreshKey((k) => k + 1); // re-sort from the server
     } catch (err) {
@@ -285,7 +295,7 @@ export default function Tasks() {
     setSaving(true);
     setError("");
     try {
-      const allowed = !IS_MOBILE || !draft.remind_at || (await ensureNotificationPermission());
+      const allowed = !draft.remind_at || (await ensureNotificationPermission());
       const updated = await updateTask(selectedTask.id, draftToPayload(draft));
       replaceTask(updated);
       setDraft(toDraft(updated));
@@ -348,7 +358,9 @@ export default function Tasks() {
           <button type="button" onClick={() => selectTask(task)} className="min-w-0 flex-1 text-left">
             <p className={`text-[14px] leading-snug ${done ? "text-[var(--ui-tertiary)] line-through" : "text-[var(--dx-heading)]"}`}>
               {task.priority !== "none" && !done && (
-                <span className="mr-1 font-semibold text-[var(--dx-warning)]">{PRIORITY_MARK[task.priority]}</span>
+                <span className="mr-1.5">
+                  <PriorityFlag priority={task.priority} />
+                </span>
               )}
               {task.title}
             </p>
@@ -357,8 +369,8 @@ export default function Tasks() {
                 {task.status === "in_progress" && (
                   <span className="font-medium text-[var(--dx-accent-text)]">In progress</span>
                 )}
-                {task.repeat && task.repeat !== "none" && !done && <span aria-label="Repeats">🔁</span>}
-                {task.remind_at && !done && <span aria-label="Has a reminder">🔔</span>}
+                {task.repeat && task.repeat !== "none" && !done && <RepeatIcon size={13} label="Repeats" />}
+                {task.remind_at && !done && <BellIcon size={13} label="Has a reminder" />}
                 {due && (
                   <span className={due.overdue && !done ? "text-[var(--dx-danger)]" : ""}>{due.text}</span>
                 )}
@@ -389,7 +401,7 @@ export default function Tasks() {
   }, [selectedId]);
 
   return (
-    <div className="cal flex flex-col gap-4 lg:h-full">
+    <div className="cal tasks-colors flex flex-col gap-4 lg:h-full">
       {error && (
         <div role="alert" className="flex shrink-0 items-center gap-3 px-1 text-[13px] text-[var(--dx-danger)]">
           <span className="flex-1">{error}</span>
@@ -421,7 +433,7 @@ export default function Tasks() {
 
           {activeJobs.length > 0 && (
             <>
-              <p className="hidden px-2.5 pb-1 pt-5 text-[12px] font-medium text-[var(--ui-tertiary)] lg:block">Jobs</p>
+              <p className="hidden px-2.5 pb-1 pt-5 text-[12px] font-medium text-[var(--ui-tertiary)] lg:block">Clients</p>
               <span className="mx-1 w-px shrink-0 self-stretch bg-[var(--ui-hairline)] lg:hidden" aria-hidden="true" />
               {activeJobs.map((job) => (
                 <ListButton
@@ -446,7 +458,8 @@ export default function Tasks() {
           </header>
 
           {listKey !== "completed" && (
-            <form onSubmit={handleQuickAdd} className="mb-1 flex shrink-0 items-center gap-3 rounded-[10px] px-3 py-2 focus-within:bg-[var(--ui-fill)]">
+            <form onSubmit={handleQuickAdd} className="mb-1 shrink-0 rounded-[10px] px-3 py-2 focus-within:bg-[var(--ui-fill)]">
+             <div className="flex items-center gap-3">
               <span
                 className="flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-full text-[15px] leading-none text-[var(--ui-tertiary)] shadow-[inset_0_0_0_1.5px_var(--ui-tertiary)]"
                 aria-hidden="true"
@@ -463,6 +476,42 @@ export default function Tasks() {
                 aria-label="New task title"
                 className="cal-field !py-1"
               />
+              {(
+                <button
+                  type="button"
+                  aria-label={quickRemind ? "Change reminder" : "Add a reminder"}
+                  aria-pressed={quickRemindOpen || !!quickRemind}
+                  onClick={() => {
+                    if (!quickRemind) setQuickRemind(defaultReminder(listKey === "today" ? today : null));
+                    setQuickRemindOpen((open) => !open);
+                  }}
+                  className={`shrink-0 ${quickRemind ? "text-[var(--dx-accent-text)]" : "text-[var(--ui-tertiary)]"}`}
+                >
+                  <BellIcon size={18} />
+                </button>
+              )}
+             </div>
+             {quickRemindOpen && (
+              <div className="mt-2 flex items-center gap-3 pl-[32px]">
+                <input
+                  type="datetime-local"
+                  value={quickRemind}
+                  onChange={(e) => setQuickRemind(e.target.value.slice(0, 16))}
+                  className="cal-field"
+                  aria-label="Remind me at"
+                />
+                <button
+                  type="button"
+                  className="cal-link-btn shrink-0"
+                  onClick={() => {
+                    setQuickRemind("");
+                    setQuickRemindOpen(false);
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+             )}
             </form>
           )}
 
@@ -545,25 +594,25 @@ export default function Tasks() {
                       </button>
                     )}
                   </label>
-                  {IS_MOBILE && (
+                  {(
                     <label className="cal-row">
                       <span className="cal-row-label">Remind</span>
                       <input
                         type="datetime-local"
                         value={draft.remind_at}
                         onChange={(e) => setDraft({ ...draft, remind_at: e.target.value.slice(0, 16) })}
-                        className="cal-field"
+                        className="cal-field min-w-0 flex-1 !text-[13px]"
                         aria-label="Remind me at"
                       />
                       {draft.remind_at ? (
-                        <button type="button" className="cal-link-btn shrink-0" onClick={() => setDraft({ ...draft, remind_at: "" })}>
-                          Clear
+                        <button type="button" aria-label="Clear reminder" className="shrink-0 text-[16px] leading-none text-[var(--ui-secondary)] hover:text-[var(--dx-heading)]" onClick={() => setDraft({ ...draft, remind_at: "" })}>
+                          ×
                         </button>
                       ) : (
                         <button
                           type="button"
                           className="cal-link-btn shrink-0"
-                          onClick={() => setDraft({ ...draft, remind_at: `${draft.due_date || today}T09:00` })}
+                          onClick={() => setDraft({ ...draft, remind_at: defaultReminder(draft.due_date) })}
                         >
                           Add
                         </button>
@@ -586,7 +635,7 @@ export default function Tasks() {
                   )}
                   {(editorJobs.length > 0 || draft.job_id !== "") && (
                   <label className="cal-row">
-                    <span className="cal-row-label">Job</span>
+                    <span className="cal-row-label">Client</span>
                     <select value={draft.job_id} onChange={(e) => setDraft({ ...draft, job_id: e.target.value })} className="cal-field">
                       <option value="">None</option>
                       {editorJobs.map((job) => (
@@ -662,9 +711,7 @@ function ListButton({
       ].join(" ")}
     >
       {icon ? (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-          <path d={icon} />
-        </svg>
+        <ListBadge d={icon} color={color} />
       ) : (
         <span className="flex w-4 shrink-0 justify-center">
           <JobMark color={color} emoji={emoji} size="sm" />

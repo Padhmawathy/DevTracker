@@ -51,10 +51,11 @@ class TestMarkdownSummaryFormatter(unittest.TestCase):
         self.assertIn("- Fixed an import error", report)
         self.assertIn("Coding, Debugging", report)
 
-    def test_blockers(self):
+    def test_blockers_are_not_listed(self):
         report = self.formatter.format(self.summary)
 
-        self.assertIn("- Incorrect module path", report)
+        self.assertNotIn("Blockers", report)
+        self.assertNotIn("Incorrect module path", report)
 
     def test_application_usage(self):
         report = self.formatter.format(self.summary)

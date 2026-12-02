@@ -38,15 +38,6 @@ class MarkdownSummaryFormatter:
             )
             lines.append("")
 
-            lines.append("**Blockers:**")
-            if details["blockers"]:
-                for blocker in details["blockers"]:
-                    lines.append(f"- {blocker}")
-            else:
-                lines.append("- None recorded")
-
-            lines.append("")
-
         lines.extend([
             "## Application Usage",
             "",

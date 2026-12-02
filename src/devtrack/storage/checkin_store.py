@@ -97,3 +97,28 @@ class SQLiteCheckInStore:
             ).fetchall()
 
         return [dict(row) for row in rows]
+
+    def update_checkin(self, checkin_id, project_name, work_description, category):
+        """Change an entry's text and type. Returns it, or None if missing."""
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE checkins
+                SET project_name = ?, work_description = ?, category = ?
+                WHERE id = ?
+                """,
+                (project_name, work_description, category, checkin_id),
+            )
+            if cursor.rowcount == 0:
+                return None
+            row = connection.execute(
+                "SELECT * FROM checkins WHERE id = ?", (checkin_id,)
+            ).fetchone()
+        return dict(row)
+
+    def delete_checkin(self, checkin_id):
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM checkins WHERE id = ?", (checkin_id,)
+            )
+        return cursor.rowcount > 0

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import DateNav from "../components/DateNav";
+import WeeklySummary from "../components/WeeklySummary";
 import { todayIso } from "../lib/dates";
 import { apiFetch, getDailyReport, type DailySummary } from "../services/api";
 
@@ -105,6 +106,8 @@ export default function Reports() {
         </button>
       </div>
 
+      <WeeklySummary date={selectedDate} />
+
       {error && (
         <p role="alert" className="px-1 text-[13px] text-[var(--dx-danger)]">
           {error}
@@ -155,7 +158,7 @@ export default function Reports() {
                     </div>
                     <div className="h-1 overflow-hidden rounded-full bg-[var(--ui-fill-strong)]">
                       <div
-                        className="h-full rounded-full bg-[var(--dx-accent)]"
+                        className="h-full rounded-full bg-[var(--ui-primary-bg)]"
                         style={{ width: `${maxApp ? (seconds / maxApp) * 100 : 0}%` }}
                       />
                     </div>
@@ -191,12 +194,6 @@ export default function Reports() {
                         <li key={index} className="flex gap-2.5 text-[14px] leading-relaxed text-[var(--dx-body)]">
                           <span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-[var(--ui-tertiary)]" />
                           <span className="whitespace-pre-wrap">{item}</span>
-                        </li>
-                      ))}
-                      {details.blockers.map((item, index) => (
-                        <li key={`b-${index}`} className="flex gap-2.5 text-[14px] leading-relaxed text-[var(--dx-warning)]">
-                          <span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-[var(--dx-warning)]" />
-                          <span className="whitespace-pre-wrap">Blocked: {item}</span>
                         </li>
                       ))}
                     </ul>

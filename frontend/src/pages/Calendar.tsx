@@ -17,39 +17,10 @@ import {
 import JobMark from "../components/JobMark";
 import "./calendar.css";
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const PLATFORMS = Object.keys(PLATFORM_LABELS) as Platform[];
-// Apple system palette (blue, green, orange, purple, pink, teal, yellow, graphite)
-const JOB_COLORS = [
-  "#0a84ff", "#30d158", "#ff9f0a", "#bf5af2",
-  "#ff375f", "#40c8e0", "#ffd60a", "#8e8e93",
-];
-const JOB_EMOJIS = [
-  "🐱", "🐶", "🐰", "🦊", "🐼", "🐨", "🐸", "🐥", "🦄", "🐝", "🦋", "🐙",
-  "🌸", "🌷", "🌻", "🍀", "🌈", "⭐", "✨", "🌙", "🍓", "🍑", "🍩", "🧁",
-  "☕", "🎀", "💖", "💜", "🎨", "📸", "✏️", "📚", "💼", "🚀", "🎧", "🎮",
-];
-
-function EmojiGrid({ value, onPick }: { value: string | null; onPick: (emoji: string) => void }) {
-  return (
-    <div className="grid grid-cols-9 gap-0.5" role="group" aria-label="Emoji">
-      {JOB_EMOJIS.map((e) => (
-        <button
-          key={e}
-          type="button"
-          onClick={() => onPick(e)}
-          aria-label={`Emoji ${e}`}
-          aria-pressed={value === e}
-          className={`flex aspect-square items-center justify-center rounded-[8px] text-[18px] leading-none transition-transform hover:scale-110 ${
-            value === e ? "bg-[var(--dx-accent-soft)] shadow-[inset_0_0_0_1.5px_var(--dx-accent)]" : "hover:bg-[var(--ui-fill)]"
-          }`}
-        >
-          {e}
-        </button>
-      ))}
-    </div>
-  );
-}
+/** Clients all share one neutral colour (the app no longer lets you pick). */
+const CLIENT_COLOR = "#8e8e93";
 
 function toIso(d: Date): string {
   const y = d.getFullYear();
@@ -62,10 +33,10 @@ function formatHours(hours: number): string {
   return `${Number(hours.toFixed(2))}h`;
 }
 
-/** 6x7 grid of dates starting on the Monday on/before the 1st. */
+/** 6x7 grid of dates starting on the Sunday on/before the 1st. */
 function buildMonthGrid(year: number, month: number): Date[] {
   const first = new Date(year, month, 1);
-  const offset = (first.getDay() + 6) % 7;
+  const offset = first.getDay();
   const start = new Date(year, month, 1 - offset);
   return Array.from(
     { length: 42 },
@@ -118,11 +89,7 @@ export default function Calendar() {
   const [saving, setSaving] = useState(false);
 
   const [jobName, setJobName] = useState("");
-  const [jobClient, setJobClient] = useState("");
-  const [jobColor, setJobColor] = useState(JOB_COLORS[0]);
-  const [jobMarkMode, setJobMarkMode] = useState<"color" | "emoji">("emoji");
-  const [jobEmoji, setJobEmoji] = useState<string>(JOB_EMOJIS[0]);
-  const [markPickerFor, setMarkPickerFor] = useState<number | null>(null);
+  const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
 
   const grid = useMemo(() => buildMonthGrid(cursor.year, cursor.month), [cursor]);
   const rangeStart = toIso(grid[0]);
@@ -250,7 +217,7 @@ export default function Calendar() {
       return;
     }
     if (!formJobId) {
-      setError("Add a job first.");
+      setError("Add a client first.");
       return;
     }
 
@@ -294,14 +261,32 @@ export default function Calendar() {
     try {
       await createJob({
         name: jobName.trim(),
-        client: jobClient.trim() || null,
-        color: jobColor,
-        emoji: jobMarkMode === "emoji" ? jobEmoji : null,
+        client: null,
+        color: CLIENT_COLOR,
+        emoji: null,
         status: "active",
       });
       setJobName("");
-      setJobClient("");
-      setJobColor(JOB_COLORS[(jobs.length + 1) % JOB_COLORS.length]);
+      setRefreshKey((k) => k + 1);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  async function saveClientName(job: Job) {
+    if (!renaming) return;
+    const name = renaming.name.trim();
+    setRenaming(null);
+    if (!name || name === job.name) return;
+    setError("");
+    try {
+      await updateJob(job.id, {
+        name,
+        client: job.client,
+        color: job.color,
+        emoji: job.emoji,
+        status: job.status,
+      });
       setRefreshKey((k) => k + 1);
     } catch (err) {
       setError((err as Error).message);
@@ -328,24 +313,7 @@ export default function Calendar() {
     }
   }
 
-  async function changeJobMark(job: Job, mark: { emoji: string | null; color?: string }) {
-    setError("");
-    try {
-      await updateJob(job.id, {
-        name: job.name,
-        client: job.client,
-        color: mark.color ?? job.color,
-        emoji: mark.emoji,
-        status: job.status,
-      });
-      setMarkPickerFor(null);
-      setRefreshKey((k) => k + 1);
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }
-
-  // Jobs selectable in the form: active ones, plus the entry's own job when editing.
+  // Clients selectable in the form: active ones, plus the entry's own job when editing.
   const formJobs = jobs.filter((job) => job.status === "active" || String(job.id) === formJobId);
 
   const monthName = new Intl.DateTimeFormat("en-IN", { month: "long" }).format(
@@ -397,7 +365,7 @@ export default function Calendar() {
           </header>
 
           {/* Job filter */}
-          <div className="mb-3 flex shrink-0 gap-1 overflow-x-auto px-1 pb-0.5" role="group" aria-label="Filter by job">
+          <div className="mb-3 flex shrink-0 gap-1 overflow-x-auto px-1 pb-0.5" role="group" aria-label="Filter by client">
             <button
               type="button"
               aria-pressed={jobFilter === "all"}
@@ -407,7 +375,7 @@ export default function Calendar() {
               }}
               className={`${chip} ${jobFilter === "all" ? chipOn : chipOff}`}
             >
-              All jobs
+              All clients
             </button>
             {activeJobs.map((job) => (
               <button
@@ -432,7 +400,7 @@ export default function Calendar() {
               onClick={() => setPanel(panel === "jobs" ? "day" : "jobs")}
               className={`${chip} ${panel === "jobs" ? chipOn : chipOff}`}
             >
-              {jobs.length === 0 ? "+ Add a job" : "Manage"}
+              {jobs.length === 0 ? "+ Add a client" : "Manage"}
             </button>
           </div>
 
@@ -445,7 +413,7 @@ export default function Calendar() {
               const iso = toIso(d);
               const inMonth = d.getMonth() === cursor.month;
               const items = entriesByDay.get(iso) ?? [];
-              const weekend = index % 7 >= 5;
+              const weekend = index % 7 === 0 || index % 7 === 6;
 
               return (
                 <button
@@ -503,7 +471,7 @@ export default function Calendar() {
           {panel === "jobs" ? (
             <>
               <header className="flex shrink-0 items-center justify-between">
-                <h2 className="text-[20px] font-bold tracking-[-0.025em]">Jobs</h2>
+                <h2 className="text-[20px] font-bold tracking-[-0.025em]">Clients</h2>
                 <button type="button" className="cal-link-btn" onClick={() => setPanel("day")}>Done</button>
               </header>
 
@@ -512,17 +480,27 @@ export default function Calendar() {
                   <ul className="cal-group">
                     {jobs.map((job) => (
                       <li key={job.id} className="cal-row flex-wrap py-2.5">
-                        <button
-                          type="button"
-                          onClick={() => setMarkPickerFor(markPickerFor === job.id ? null : job.id)}
-                          aria-label={`Change icon for ${job.name}`}
-                          aria-expanded={markPickerFor === job.id}
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-[var(--ui-fill)]"
-                        >
-                          <JobMark color={job.color} emoji={job.emoji} size="md" dim={job.status === "archived"} />
-                        </button>
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center">
+                          <JobMark size="md" dim={job.status === "archived"} />
+                        </span>
                         <div className="min-w-0 flex-1">
-                          <p className={`truncate text-[14px] ${job.status === "archived" ? "text-[var(--cal-tertiary)]" : ""}`}>{job.name}</p>
+                          {renaming?.id === job.id ? (
+                            <input
+                              autoFocus
+                              maxLength={100}
+                              value={renaming.name}
+                              aria-label={`New name for ${job.name}`}
+                              onChange={(e) => setRenaming({ id: job.id, name: e.target.value })}
+                              onBlur={() => void saveClientName(job)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") e.currentTarget.blur();
+                                else if (e.key === "Escape") setRenaming(null);
+                              }}
+                              className="w-full rounded-[6px] bg-[var(--ui-fill-strong)] px-2 py-0.5 text-[14px] outline-none"
+                            />
+                          ) : (
+                            <p className={`truncate text-[14px] ${job.status === "archived" ? "text-[var(--cal-tertiary)]" : ""}`}>{job.name}</p>
+                          )}
                           <p className="truncate text-[12px] text-[var(--cal-secondary)]">
                             {[
                               job.client,
@@ -531,77 +509,26 @@ export default function Calendar() {
                             ].filter(Boolean).join(" · ")}
                           </p>
                         </div>
-                        <button type="button" className="cal-link-btn" onClick={() => void toggleArchive(job)}>
+                        <button type="button" className="cal-link-btn mr-1 !text-[12px]" onClick={() => setRenaming({ id: job.id, name: job.name })}>
+                          Rename
+                        </button>
+                        <button type="button" className="cal-link-btn !text-[12px]" onClick={() => void toggleArchive(job)}>
                           {job.status === "active" ? "Archive" : "Restore"}
                         </button>
-                        {markPickerFor === job.id && (
-                          <div className="basis-full space-y-2 pb-1 pt-2">
-                            <EmojiGrid value={job.emoji} onPick={(emoji) => void changeJobMark(job, { emoji })} />
-                            <div className="flex flex-wrap items-center gap-2 pt-1">
-                              <span className="text-[12px] text-[var(--cal-secondary)]">Or a color</span>
-                              {JOB_COLORS.map((c) => (
-                                <button
-                                  key={c}
-                                  type="button"
-                                  onClick={() => void changeJobMark(job, { emoji: null, color: c })}
-                                  aria-label={`Color ${c}`}
-                                  aria-pressed={!job.emoji && job.color === c}
-                                  className="h-[18px] w-[18px] rounded-full transition-transform hover:scale-110"
-                                  style={{
-                                    backgroundColor: c,
-                                    boxShadow: !job.emoji && job.color === c ? `0 0 0 2px var(--dx-surface), 0 0 0 4px ${c}` : undefined,
-                                  }}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        )}
                       </li>
                     ))}
                   </ul>
                 )}
 
                 <form onSubmit={handleJobSubmit} className="space-y-3">
-                  <p className="cal-eyebrow">New job</p>
+                  <p className="cal-eyebrow">New client</p>
                   <div className="cal-group">
                     <label className="cal-row">
                       <span className="cal-row-label">Name</span>
-                      <input required maxLength={100} value={jobName} onChange={(e) => setJobName(e.target.value)} placeholder="Acme social media" className="cal-field" />
-                    </label>
-                    <label className="cal-row">
-                      <span className="cal-row-label">Client</span>
-                      <input maxLength={100} value={jobClient} onChange={(e) => setJobClient(e.target.value)} placeholder="Optional" className="cal-field" />
+                      <input required maxLength={100} value={jobName} onChange={(e) => setJobName(e.target.value)} placeholder="Acme" className="cal-field" />
                     </label>
                   </div>
-                  <div className="cal-segmented" role="group" aria-label="Job icon">
-                    <button type="button" aria-pressed={jobMarkMode === "emoji"} onClick={() => setJobMarkMode("emoji")}>Emoji</button>
-                    <button type="button" aria-pressed={jobMarkMode === "color"} onClick={() => setJobMarkMode("color")}>Color</button>
-                  </div>
-                  {jobMarkMode === "emoji" ? (
-                    <EmojiGrid value={jobEmoji} onPick={setJobEmoji} />
-                  ) : (
-                    <div className="flex flex-wrap gap-2.5 py-1" role="group" aria-label="Color">
-                      {JOB_COLORS.map((c) => (
-                        <button
-                          key={c}
-                          type="button"
-                          onClick={() => setJobColor(c)}
-                          aria-label={`Color ${c}`}
-                          aria-pressed={jobColor === c}
-                          className="h-[22px] w-[22px] rounded-full transition-transform hover:scale-110"
-                          style={{
-                            backgroundColor: c,
-                            boxShadow: jobColor === c ? `0 0 0 2px var(--dx-surface), 0 0 0 4px ${c}` : undefined,
-                          }}
-                        />
-                      ))}
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="flex min-w-0 items-center gap-2 text-[13px] text-[var(--cal-secondary)]">
-                      <JobMark color={jobColor} emoji={jobMarkMode === "emoji" ? jobEmoji : null} size="md" />
-                      <span className="truncate">{jobName.trim() || "Preview"}</span>
-                    </span>
+                  <div className="flex justify-end">
                     <button type="submit" disabled={!jobName.trim()} className="cal-pill cal-pill-primary">Add</button>
                   </div>
                 </form>
@@ -630,10 +557,10 @@ export default function Calendar() {
                 {dayEntries.length === 0 && !showForm ? (
                   <div className="flex h-full min-h-[120px] flex-col items-center justify-center text-center">
                     <p className="text-[14px] text-[var(--cal-tertiary)]">
-                      {jobs.length === 0 ? "Add a job to start logging work." : "Nothing logged."}
+                      {jobs.length === 0 ? "Add a client to start logging work." : "Nothing logged."}
                     </p>
                     {jobs.length === 0 && (
-                      <button type="button" className="cal-link-btn mt-2" onClick={() => setPanel("jobs")}>Add a job</button>
+                      <button type="button" className="cal-link-btn mt-2" onClick={() => setPanel("jobs")}>Add a client</button>
                     )}
                   </div>
                 ) : (
@@ -686,7 +613,7 @@ export default function Calendar() {
                       />
                     </label>
                     <label className="cal-row">
-                      <span className="cal-row-label">Job</span>
+                      <span className="cal-row-label">Client</span>
                       <select value={formJobId} onChange={(e) => setForm({ ...form, job_id: e.target.value })} required className="cal-field">
                         <option value="" disabled>Select…</option>
                         {formJobs.map((job) => (

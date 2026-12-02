@@ -251,7 +251,7 @@ function Overview({
           aria-valuemax={100}
         >
           <div
-            className="h-full rounded-full bg-[var(--dx-accent)] transition-all duration-700 ease-out"
+            className="h-full rounded-full bg-[var(--ui-primary-bg)] transition-all duration-700 ease-out"
             style={{ width: `${focusProgress}%` }}
           />
         </div>
@@ -311,7 +311,7 @@ function Overview({
                   </div>
                   <div className="h-1 overflow-hidden rounded-full bg-[var(--ui-fill-strong)]">
                     <div
-                      className="h-full rounded-full bg-[var(--dx-accent)]"
+                      className="h-full rounded-full bg-[var(--ui-primary-bg)]"
                       style={{ width: `${maxUsage > 0 ? (seconds / maxUsage) * 100 : 0}%` }}
                     />
                   </div>
@@ -353,7 +353,7 @@ export default function App() {
   const [activePage, setActivePage] = useState<Page>(getPageFromUrl());
 
   const pageTitle = PAGE_TITLES[activePage];
-  const fitsWindow = activePage === "calendar" || activePage === "tasks";
+  const fitsWindow = activePage === "calendar" || activePage === "tasks" || activePage === "checkins";
 
   function navigate(page: Page) {
     setActivePage(page);
@@ -384,6 +384,11 @@ export default function App() {
 
       if (url.hostname === "open" && url.pathname === "/checkins") {
         navigate("checkins");
+        continue;
+      }
+
+      if (url.hostname === "open" && url.pathname === "/tasks") {
+        navigate("tasks");
         continue;
       }
 
@@ -467,7 +472,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="flex h-screen flex-col bg-[var(--ui-page)] font-sans text-[var(--dx-heading)]">
+    <div className="flex h-screen flex-col font-sans text-[var(--dx-heading)]">
       <TopNav activePage={activePage} onNavigate={navigate} />
 
         {/* The Calendar page fits the window on desktop: no page scroll,

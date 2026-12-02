@@ -80,6 +80,11 @@ class CheckInRequest(BaseModel):
     category: str = "Other"
     blocker: str | None = None
 
+class CheckInUpdateRequest(BaseModel):
+    project_name: str = Field(min_length=1)
+    work_description: str = Field(min_length=1)
+    category: str = "Other"
+
 class ReminderActionRequest(BaseModel):
     action: str
     reminder_id: str
@@ -208,6 +213,35 @@ def create_checkin(payload: CheckInRequest):
         "blocker": checkin.blocker,
         "created_at": checkin.created_at.isoformat(),
     }
+
+
+@app.put("/api/checkins/{checkin_id}")
+def update_checkin(checkin_id: int, payload: CheckInUpdateRequest):
+    project_name = payload.project_name.strip()
+    work_description = payload.work_description.strip()
+    if not project_name or not work_description:
+        raise HTTPException(
+            status_code=422,
+            detail="Project name and work description are required.",
+        )
+
+    updated = SQLiteCheckInStore().update_checkin(
+        checkin_id,
+        project_name,
+        work_description,
+        payload.category.strip() or "Other",
+    )
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Check-in not found.")
+    return updated
+
+
+# The desktop proxy only forwards GET/POST/PUT, so deletion is a POST.
+@app.post("/api/checkins/{checkin_id}/delete")
+def delete_checkin(checkin_id: int):
+    if not SQLiteCheckInStore().delete_checkin(checkin_id):
+        raise HTTPException(status_code=404, detail="Check-in not found.")
+    return {"status": "deleted", "id": checkin_id}
 
 
 @app.get("/api/checkins/{day}")
@@ -536,6 +570,8 @@ class TaskRequest(BaseModel):
     priority: Literal["none", "low", "medium", "high"] = "none"
     status: Literal["todo", "in_progress", "done"] = "todo"
     job_id: int | None = None
+    # Local time "YYYY-MM-DDTHH:MM". Left out of an update, it is kept.
+    remind_at: str | None = Field(default=None, max_length=16)
 
 
 def _task_error(exc: Exception) -> HTTPException:
@@ -562,7 +598,10 @@ def create_task(payload: TaskRequest):
 @app.put("/api/tasks/{task_id}")
 def update_task(task_id: int, payload: TaskRequest):
     try:
-        return SQLiteTaskStore().update_task(task_id, **payload.model_dump())
+        fields = payload.model_dump()
+        if "remind_at" not in payload.model_fields_set:
+            del fields["remind_at"]
+        return SQLiteTaskStore().update_task(task_id, **fields)
     except (ValueError, LookupError) as exc:
         raise _task_error(exc) from exc
 

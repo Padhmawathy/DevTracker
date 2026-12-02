@@ -59,7 +59,7 @@ const REPEAT_OPTIONS: { value: Repeat; label: string }[] = [
   { value: "yearly", label: "Every year" },
 ];
 
-const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
 function iso(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -69,11 +69,11 @@ function parse(isoDate: string): Date {
   return new Date(`${isoDate}T00:00:00`);
 }
 
-/** 6 weeks starting on the Monday on or before the 1st. */
+/** 6 weeks starting on the Sunday on or before the 1st. */
 function monthGrid(year: number, month: number): string[] {
   const first = new Date(year, month, 1);
   const start = new Date(first);
-  start.setDate(1 - ((first.getDay() + 6) % 7));
+  start.setDate(1 - first.getDay());
   return Array.from({ length: 42 }, (_, i) => {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
@@ -388,7 +388,7 @@ export default function MobileCalendar() {
       <section className="cal-card p-2" aria-label={monthLabel}>
         <div className="grid grid-cols-7 pb-1">
           {WEEKDAYS.map((w, i) => (
-            <span key={i} className={`text-center text-[11px] font-semibold ${i >= 5 ? "text-[var(--ui-tertiary)]" : "text-[var(--ui-secondary)]"}`}>{w}</span>
+            <span key={i} className={`text-center text-[11px] font-semibold ${i === 0 || i === 6 ? "text-[var(--ui-tertiary)]" : "text-[var(--ui-secondary)]"}`}>{w}</span>
           ))}
         </div>
         <div className="grid grid-cols-7">
