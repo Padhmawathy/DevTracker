@@ -86,6 +86,16 @@ jobs:
         working-directory: frontend
         run: npx tauri android init --ci
 
+      # Without an exact-alarm permission Android 12+ turns reminders into
+      # "inexact" alarms that may fire up to an hour late. USE_EXACT_ALARM is
+      # granted automatically on Android 13+; SCHEDULE_EXACT_ALARM covers 12.
+      - name: Allow exact reminder alarms
+        run: |
+          set -euo pipefail
+          manifest=frontend/src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          sed -i '0,/<application/s//<uses-permission android:name="android.permission.USE_EXACT_ALARM" \/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" \/>\n    <application/' "$manifest"
+          grep -q USE_EXACT_ALARM "$manifest" || { echo "::error::manifest patch failed"; exit 1; }
+
       # Same progress-ring logo as the desktop app.
       - name: Generate app icons
         working-directory: frontend

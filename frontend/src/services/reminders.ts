@@ -11,17 +11,34 @@ const CHANNEL_ID = "reminders";
 let channelReady = false;
 let running: Promise<void> = Promise.resolve();
 
+/**
+ * Asks Android directly whether notifications are allowed. The plugin's
+ * isPermissionGranted() answers from a browser-style copy taken when the page
+ * loaded, which goes stale (and can read "denied" before the first prompt), so
+ * it is not trusted here.
+ */
+async function permissionGranted(): Promise<boolean> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return (await invoke<boolean | null>("plugin:notification|is_permission_granted")) === true;
+}
+
 /** Asks for notification permission (shown once by Android). Returns whether granted. */
 export async function ensureNotificationPermission(): Promise<boolean> {
   if (!IS_ANDROID) return true;
-  const { isPermissionGranted, requestPermission } = await import("@tauri-apps/plugin-notification");
-  if (await isPermissionGranted()) return true;
-  return (await requestPermission()) === "granted";
+  try {
+    if (await permissionGranted()) return true;
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("plugin:notification|request_permission");
+    return await permissionGranted();
+  } catch (err) {
+    console.warn("[DevTrack] notification permission check failed", err);
+    return false;
+  }
 }
 
 async function sync(data: StoreData): Promise<void> {
   const n = await import("@tauri-apps/plugin-notification");
-  if (!(await n.isPermissionGranted())) return;
+  if (!(await permissionGranted())) return;
 
   if (!channelReady) {
     await n.createChannel({
@@ -38,14 +55,23 @@ async function sync(data: StoreData): Promise<void> {
   const ours = (await n.pending()).map((p) => p.id).filter(isOurReminderId);
   if (ours.length) await n.cancel(ours);
 
+  // Sent through the plugin command (not sendNotification) so a failure is
+  // reported here instead of vanishing as an unhandled rejection.
+  const { invoke } = await import("@tauri-apps/api/core");
   for (const r of planReminders(data, new Date())) {
-    n.sendNotification({
-      id: r.id,
-      channelId: CHANNEL_ID,
-      title: r.title,
-      body: r.body,
-      schedule: n.Schedule.at(r.at, false, true),
-    });
+    try {
+      await invoke("plugin:notification|notify", {
+        options: {
+          id: r.id,
+          channelId: CHANNEL_ID,
+          title: r.title,
+          body: r.body,
+          schedule: n.Schedule.at(r.at, false, true),
+        },
+      });
+    } catch (err) {
+      console.warn("[DevTrack] could not schedule reminder", r.id, err);
+    }
   }
 }
 
