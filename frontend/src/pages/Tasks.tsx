@@ -148,6 +148,17 @@ export default function Tasks() {
   const [saving, setSaving] = useState(false);
 
   const quickRef = useRef<HTMLInputElement | null>(null);
+  const quickFormRef = useRef<HTMLFormElement | null>(null);
+
+  // Tapping anywhere else closes the reminder options; the chosen time is kept.
+  useEffect(() => {
+    if (!quickRemindOpen) return;
+    function closeOutside(e: PointerEvent) {
+      if (!quickFormRef.current?.contains(e.target as Node)) setQuickRemindOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [quickRemindOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -298,7 +309,7 @@ export default function Tasks() {
       const allowed = !draft.remind_at || (await ensureNotificationPermission());
       const updated = await updateTask(selectedTask.id, draftToPayload(draft));
       replaceTask(updated);
-      setDraft(toDraft(updated));
+      selectTask(null); // saved: close the editor
       setRefreshKey((k) => k + 1);
       if (!allowed) {
         setError("Saved, but notifications are off for DevTrack, so the reminder won’t ring. Turn them on in Android Settings → Apps → DevTrack.");
@@ -458,7 +469,7 @@ export default function Tasks() {
           </header>
 
           {listKey !== "completed" && (
-            <form onSubmit={handleQuickAdd} className="mb-1 shrink-0 rounded-[10px] px-3 py-2 focus-within:bg-[var(--ui-fill)]">
+            <form ref={quickFormRef} onSubmit={handleQuickAdd} className="mb-1 shrink-0 rounded-[10px] px-3 py-2 focus-within:bg-[var(--ui-fill)]">
              <div className="flex items-center gap-3">
               <span
                 className="flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-full text-[15px] leading-none text-[var(--ui-tertiary)] shadow-[inset_0_0_0_1.5px_var(--ui-tertiary)]"
@@ -520,6 +531,16 @@ export default function Tasks() {
                   }}
                 >
                   Clear
+                </button>
+                <button
+                  type="button"
+                  className="cal-pill cal-pill-primary ml-auto shrink-0"
+                  onClick={() => {
+                    setQuickRemindOpen(false);
+                    quickRef.current?.focus();
+                  }}
+                >
+                  Done
                 </button>
               </div>
              )}
