@@ -33,21 +33,72 @@ function saveTypes(types: string[]): void {
   }
 }
 
-/** Vivid colours, one per work type. New types get a stable one from their name. */
+/** The colours offered for a work type; any other can be picked too. */
 const TYPE_COLORS = ["#0a84ff", "#ff453a", "#30d158", "#bf5af2", "#ff9f0a", "#40c8e0", "#ff375f", "#ffd60a"];
-const TYPE_FIXED: Record<string, string> = {
+const NO_COLOR = "#98989f";
+const COLORS_KEY = "devtrack.checkin-type-colors";
+/** What the built-in types start with. A type the user adds gets what they choose. */
+const STARTING_COLORS: Record<string, string> = {
   Coding: TYPE_COLORS[0],
   Debugging: TYPE_COLORS[1],
   Testing: TYPE_COLORS[2],
   Research: TYPE_COLORS[3],
   Creatives: TYPE_COLORS[4],
-  Other: "#98989f",
 };
-function colorOf(type: string): string {
-  if (TYPE_FIXED[type]) return TYPE_FIXED[type];
-  let h = 0;
-  for (const ch of type.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return TYPE_COLORS[h % TYPE_COLORS.length];
+
+function loadColors(): Record<string, string> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(COLORS_KEY) ?? "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return Object.fromEntries(
+        Object.entries(parsed).filter((e): e is [string, string] => typeof e[1] === "string" && /^#[0-9a-f]{6}$/i.test(e[1]))
+      );
+    }
+  } catch {
+    /* nothing chosen yet */
+  }
+  return {};
+}
+
+function saveColors(colors: Record<string, string>): void {
+  try {
+    localStorage.setItem(COLORS_KEY, JSON.stringify(colors));
+  } catch {
+    /* the colours still apply for this session */
+  }
+}
+
+function ColorSwatches({ value, onPick, label }: { value: string | null; onPick: (color: string) => void; label: string }) {
+  const custom = value !== null && value !== NO_COLOR && !TYPE_COLORS.includes(value);
+  const ring = "shadow-[0_0_0_2px_var(--dx-raised),0_0_0_4px_var(--dx-heading)]";
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2.5">
+      {[...TYPE_COLORS, NO_COLOR].map((c) => (
+        <button
+          key={c}
+          type="button"
+          aria-label={c === NO_COLOR ? "Grey" : `Colour ${c}`}
+          aria-pressed={value === c}
+          onClick={() => onPick(c)}
+          className={`h-5 w-5 rounded-full ${value === c ? ring : ""}`}
+          style={{ background: c }}
+        />
+      ))}
+      <label
+        title="Any other colour"
+        className={`relative h-5 w-5 cursor-pointer rounded-full ${custom ? ring : ""}`}
+        style={{ background: custom ? value : "conic-gradient(#ff453a, #ffd60a, #30d158, #40c8e0, #0a84ff, #bf5af2, #ff453a)" }}
+      >
+        <input
+          type="color"
+          aria-label="Any other colour"
+          value={value ?? NO_COLOR}
+          onChange={(e) => onPick(e.target.value)}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        />
+      </label>
+    </div>
+  );
 }
 
 function timeLabel(createdAt: string): string {
@@ -101,6 +152,8 @@ export default function CheckIns() {
   const [editingTypes, setEditingTypes] = useState(false);
   const [addingType, setAddingType] = useState(false);
   const [newType, setNewType] = useState("");
+  const [newColor, setNewColor] = useState<string | null>(null);
+  const [colors, setColors] = useState(loadColors);
   const [saving, setSaving] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
 
@@ -164,19 +217,31 @@ export default function CheckIns() {
     saveTypes(next);
   }
 
+  const colorOf = (type: string) => colors[type] ?? STARTING_COLORS[type] ?? NO_COLOR;
+
+  function setTypeColor(type: string, color: string) {
+    const next = { ...colors, [type]: color };
+    setColors(next);
+    saveColors(next);
+  }
+
+  function closeNewType() {
+    setNewType("");
+    setNewColor(null);
+    setAddingType(false);
+  }
+
   function addType() {
     const name = newType.trim().slice(0, MAX_TYPE_LENGTH);
-    setNewType("");
-    setAddingType(false);
-    if (!name) return;
+    if (!name || !newColor) return;
     const existing = types.find((t) => t.toLowerCase() === name.toLowerCase());
-    if (existing) {
-      setCategory(existing);
-      return;
+    if (!existing) {
+      if (types.length >= MAX_TYPES) return;
+      updateTypes([...types, name]);
     }
-    if (types.length >= MAX_TYPES) return;
-    updateTypes([...types, name]);
-    setCategory(name);
+    setTypeColor(existing ?? name, newColor);
+    setCategory(existing ?? name);
+    closeNewType();
   }
 
   function removeType(name: string) {
@@ -394,43 +459,29 @@ export default function CheckIns() {
             </span>
           ))}
 
-          {addingType ? (
-            <input
-              value={newType}
-              onChange={(e) => setNewType(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addType();
-                } else if (e.key === "Escape") {
-                  setNewType("");
-                  setAddingType(false);
-                }
+          {!addingType && types.length < MAX_TYPES && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingTypes(false);
+                setAddingType(true);
               }}
-              onBlur={addType}
-              autoFocus
-              maxLength={MAX_TYPE_LENGTH}
-              placeholder="New type"
-              aria-label="New work type"
-              className="h-8 w-[110px] rounded-full bg-[var(--ui-fill-strong)] px-3 text-[12px] font-medium text-[var(--dx-heading)] outline-none placeholder:text-[var(--ui-tertiary)] focus:shadow-[0_0_0_2px_var(--dx-accent)]"
-            />
-          ) : (
-            types.length < MAX_TYPES && (
-              <button
-                type="button"
-                onClick={() => setAddingType(true)}
-                aria-label="Add a work type"
-                className="inline-flex h-8 items-center rounded-full px-3 text-[12px] font-medium text-[var(--dx-accent-text)] hover:bg-[var(--ui-fill)]"
-              >
-                + Type
-              </button>
-            )
-          )}
-          {types.length > 1 && (
-            <button type="button" onClick={() => setEditingTypes((v) => !v)} className="cal-link-btn px-1 text-[12px]">
-              {editingTypes ? "Done" : "Edit"}
+              aria-label="Add a work type"
+              className="inline-flex h-8 items-center rounded-full px-3 text-[12px] font-medium text-[var(--dx-accent-text)] hover:bg-[var(--ui-fill)]"
+            >
+              + Type
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              closeNewType();
+              setEditingTypes((v) => !v);
+            }}
+            className="cal-link-btn px-1 text-[12px]"
+          >
+            {editingTypes ? "Done" : "Edit types"}
+          </button>
 
           <div className="ml-auto flex items-center gap-3">
             <button type="submit" disabled={!canSave} className="ui-btn-primary h-9 px-5 text-[13px]">
@@ -439,7 +490,44 @@ export default function CheckIns() {
           </div>
         </div>
 
-        {recentProjects.length > 0 && projectName.trim() === "" && (
+        {addingType && (
+          <div className="flex flex-wrap items-center gap-3 border-t border-[var(--ui-hairline)] pt-3">
+            <input
+              value={newType}
+              onChange={(e) => setNewType(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addType();
+                } else if (e.key === "Escape") closeNewType();
+              }}
+              autoFocus
+              maxLength={MAX_TYPE_LENGTH}
+              placeholder="New type"
+              aria-label="New work type"
+              className="h-8 w-[130px] rounded-full bg-[var(--ui-fill-strong)] px-3 text-[12px] font-medium text-[var(--dx-heading)] outline-none placeholder:text-[var(--ui-tertiary)] focus:shadow-[0_0_0_2px_var(--dx-accent)]"
+            />
+            <ColorSwatches label="Colour for the new type" value={newColor} onPick={setNewColor} />
+            <div className="ml-auto flex items-center gap-3">
+              <button type="button" onClick={closeNewType} className="cal-link-btn text-[12px]">
+                Cancel
+              </button>
+              <button type="button" onClick={addType} disabled={!newType.trim() || !newColor} className="ui-btn-primary h-8 px-4 text-[12px]">
+                {newType.trim() && !newColor ? "Pick a colour" : "Add"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {editingTypes && (
+          <div className="flex flex-wrap items-center gap-3 border-t border-[var(--ui-hairline)] pt-3">
+            <span className="text-[12px] font-medium text-[var(--ui-secondary)]">Colour for {category}</span>
+            <ColorSwatches label={`Colour for ${category}`} value={colorOf(category)} onPick={(c) => setTypeColor(category, c)} />
+            <span className="text-[12px] text-[var(--ui-tertiary)]">Select a type above to change another.</span>
+          </div>
+        )}
+
+        {recentProjects.length > 0 && projectName.trim() === "" && !addingType && !editingTypes && (
           <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--ui-hairline)] pt-3">
             <span className="mr-1 text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--ui-tertiary)]">Recent</span>
             {recentProjects.map((p) => (

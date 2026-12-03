@@ -14,7 +14,9 @@ import {
   type WorkEntryPayload,
   type WorkEntryStatus,
 } from "../services/api";
+import EmojiPicker from "../components/EmojiPicker";
 import JobMark from "../components/JobMark";
+import { suggestEmoji } from "../lib/emoji";
 import "./calendar.css";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -89,6 +91,9 @@ export default function Calendar() {
   const [saving, setSaving] = useState(false);
 
   const [jobName, setJobName] = useState("");
+  // null until one is picked, so the suggestion follows the client list.
+  const [jobEmoji, setJobEmoji] = useState<string | null>(null);
+  const [pickingFor, setPickingFor] = useState<number | null>(null);
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
 
   const grid = useMemo(() => buildMonthGrid(cursor.year, cursor.month), [cursor]);
@@ -263,10 +268,11 @@ export default function Calendar() {
         name: jobName.trim(),
         client: null,
         color: CLIENT_COLOR,
-        emoji: null,
+        emoji: newJobEmoji,
         status: "active",
       });
       setJobName("");
+      setJobEmoji(null);
       setRefreshKey((k) => k + 1);
     } catch (err) {
       setError((err as Error).message);
@@ -285,6 +291,24 @@ export default function Calendar() {
         client: job.client,
         color: job.color,
         emoji: job.emoji,
+        status: job.status,
+      });
+      setRefreshKey((k) => k + 1);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  async function saveClientEmoji(job: Job, emoji: string | null) {
+    setPickingFor(null);
+    if (emoji === job.emoji) return;
+    setError("");
+    try {
+      await updateJob(job.id, {
+        name: job.name,
+        client: job.client,
+        color: job.color,
+        emoji,
         status: job.status,
       });
       setRefreshKey((k) => k + 1);
@@ -315,6 +339,8 @@ export default function Calendar() {
 
   // Clients selectable in the form: active ones, plus the entry's own job when editing.
   const formJobs = jobs.filter((job) => job.status === "active" || String(job.id) === formJobId);
+
+  const newJobEmoji = jobEmoji ?? suggestEmoji(jobs.map((job) => job.emoji));
 
   const monthName = new Intl.DateTimeFormat("en-IN", { month: "long" }).format(
     new Date(cursor.year, cursor.month, 1)
@@ -449,7 +475,7 @@ export default function Calendar() {
                         title={`${e.description} (${e.job_name})`}
                       >
                         {e.job_emoji ? (
-                          <JobMark emoji={e.job_emoji} size="xs" />
+                          <JobMark emoji={e.job_emoji} size="xs" dim={e.status === "planned"} />
                         ) : (
                           <span className="cal-event-dot" style={{ backgroundColor: e.job_color, color: e.job_color }} />
                         )}
@@ -480,9 +506,16 @@ export default function Calendar() {
                   <ul className="cal-group">
                     {jobs.map((job) => (
                       <li key={job.id} className="cal-row flex-wrap py-2.5">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center">
-                          <JobMark size="md" dim={job.status === "archived"} />
-                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Change emoji for ${job.name}`}
+                          aria-expanded={pickingFor === job.id}
+                          title="Change emoji"
+                          onClick={() => setPickingFor(pickingFor === job.id ? null : job.id)}
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] hover:bg-[var(--ui-fill-strong)]"
+                        >
+                          <JobMark emoji={job.emoji} size="md" dim={job.status === "archived"} />
+                        </button>
                         <div className="min-w-0 flex-1">
                           {renaming?.id === job.id ? (
                             <input
@@ -515,6 +548,16 @@ export default function Calendar() {
                         <button type="button" className="cal-link-btn !text-[12px]" onClick={() => void toggleArchive(job)}>
                           {job.status === "active" ? "Archive" : "Restore"}
                         </button>
+                        {pickingFor === job.id && (
+                          <div className="w-full pt-2">
+                            <EmojiPicker label={`Emoji for ${job.name}`} value={job.emoji} onPick={(emoji) => void saveClientEmoji(job, emoji)} />
+                            {job.emoji && (
+                              <button type="button" className="cal-link-btn mt-2 !text-[12px]" onClick={() => void saveClientEmoji(job, null)}>
+                                Remove emoji
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -527,6 +570,9 @@ export default function Calendar() {
                       <span className="cal-row-label">Name</span>
                       <input required maxLength={100} value={jobName} onChange={(e) => setJobName(e.target.value)} placeholder="Acme" className="cal-field" />
                     </label>
+                    <div className="cal-row py-2.5">
+                      <EmojiPicker label="Emoji for the new client" value={newJobEmoji} onPick={setJobEmoji} />
+                    </div>
                   </div>
                   <div className="flex justify-end">
                     <button type="submit" disabled={!jobName.trim()} className="cal-pill cal-pill-primary">Add</button>
@@ -617,7 +663,7 @@ export default function Calendar() {
                       <select value={formJobId} onChange={(e) => setForm({ ...form, job_id: e.target.value })} required className="cal-field">
                         <option value="" disabled>Select…</option>
                         {formJobs.map((job) => (
-                          <option key={job.id} value={job.id}>{job.name}</option>
+                          <option key={job.id} value={job.id}>{job.emoji ? `${job.emoji} ${job.name}` : job.name}</option>
                         ))}
                       </select>
                     </label>

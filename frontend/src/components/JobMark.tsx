@@ -1,11 +1,11 @@
 /**
- * A client's marker: one static grey person glyph, the same for every client.
- * (Clients used to pick an emoji or colour; whatever an older client stored is
- * ignored here, so nothing needs migrating.)
+ * A client's marker: the emoji picked for it, or a grey person glyph when it
+ * has none. (Colours stored by older versions are ignored.)
  */
 const SIZES = { xs: 11, sm: 13, md: 16, lg: 20 } as const;
 
 export default function JobMark({
+  emoji,
   size = "sm",
   dim = false,
   className = "",
@@ -18,6 +18,17 @@ export default function JobMark({
   className?: string;
 }) {
   const px = SIZES[size];
+  if (emoji) {
+    return (
+      <span
+        aria-hidden="true"
+        className={`inline-flex shrink-0 items-center justify-center leading-none ${className}`}
+        style={{ fontSize: px, width: px + 3, height: px + 3, opacity: dim ? 0.45 : 1 }}
+      >
+        {emoji}
+      </span>
+    );
+  }
   return (
     <svg
       aria-hidden="true"
