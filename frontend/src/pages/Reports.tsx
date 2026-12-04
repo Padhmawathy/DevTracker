@@ -1,19 +1,12 @@
 import { useEffect, useState } from "react";
+import AppList from "../components/AppList";
 import DateNav from "../components/DateNav";
 import WeeklySummary from "../components/WeeklySummary";
 import { todayIso } from "../lib/dates";
+import { formatDuration } from "../lib/duration";
 import { apiFetch, getDailyReport, type DailySummary } from "../services/api";
 
-function formatDuration(seconds: number): string {
-  const total = Math.max(0, Math.floor(seconds || 0));
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  if (minutes > 0) return `${minutes}m`;
-  return `${total}s`;
-}
-
-const TOP_APPS = 8;
+const TOP_APPS = 5;
 
 export default function Reports() {
   const [selectedDate, setSelectedDate] = useState(todayIso());
@@ -77,18 +70,10 @@ export default function Reports() {
   const applications = report
     ? Object.entries(report.application_usage).sort((a, b) => b[1] - a[1])
     : [];
-  const maxApp = applications[0]?.[1] ?? 0;
   const visibleApps = showAllApps ? applications : applications.slice(0, TOP_APPS);
   const projects = report ? Object.entries(report.projects) : [];
 
-  const stats = report
-    ? [
-        { label: "Tracked", value: formatDuration(report.total_tracked_seconds) },
-        { label: "Sessions", value: String(report.activity_count) },
-        { label: "Check-ins", value: String(report.checkin_count) },
-        { label: "Projects", value: String(projects.length) },
-      ]
-    : [];
+  const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
   const empty = report && report.total_tracked_seconds === 0 && projects.length === 0;
 
@@ -100,13 +85,11 @@ export default function Reports() {
           type="button"
           disabled={loading || !report}
           onClick={() => void downloadMarkdown()}
-          className="ui-btn h-8 px-4 text-[13px] disabled:opacity-40"
+          className="cal-link-btn disabled:opacity-40"
         >
-          Export Markdown
+          Export
         </button>
       </div>
-
-      <WeeklySummary date={selectedDate} />
 
       {error && (
         <p role="alert" className="px-1 text-[13px] text-[var(--dx-danger)]">
@@ -125,57 +108,31 @@ export default function Reports() {
         </div>
       ) : (
         <>
-          <section className="ui-card grid grid-cols-2 !p-0 sm:grid-cols-4">
-            {stats.map((s, i) => (
-              <div
-                key={s.label}
-                className={[
-                  "px-5 py-4",
-                  i % 2 === 1 ? "border-l border-[var(--ui-hairline)]" : "",
-                  i >= 2 ? "border-t border-[var(--ui-hairline)] sm:border-t-0" : "",
-                  i === 2 ? "sm:border-l" : "",
-                ].join(" ")}
-              >
-                <p className="text-[12px] text-[var(--ui-secondary)]">{s.label}</p>
-                <p className="mt-0.5 text-[22px] font-semibold tracking-[-0.02em] tabular-nums">{s.value}</p>
-              </div>
-            ))}
+          <section className="ui-card flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 p-5">
+            <p className="text-[34px] font-semibold leading-none tracking-[-0.035em] tabular-nums">
+              {formatDuration(report.total_tracked_seconds)}
+              <span className="ml-2 text-[15px] font-normal tracking-normal text-[var(--ui-secondary)]">tracked</span>
+            </p>
+            <p className="text-[13px] text-[var(--ui-secondary)]">
+              {counted(report.checkin_count, "check-in")}  ·  {counted(projects.length, "project")}
+            </p>
           </section>
 
           {applications.length > 0 && (
             <section>
               <h2 className="mb-2 px-1 text-[13px] font-medium text-[var(--ui-secondary)]">Apps</h2>
-              <ul className="ui-card space-y-3.5 px-5 py-4">
-                {visibleApps.map(([name, seconds]) => (
-                  <li key={name}>
-                    <div className="mb-1 flex items-baseline justify-between gap-4">
-                      <span className="truncate text-[14px] text-[var(--dx-heading)]" title={name}>
-                        {name}
-                      </span>
-                      <span className="shrink-0 text-[13px] tabular-nums text-[var(--ui-secondary)]">
-                        {formatDuration(seconds)}
-                      </span>
-                    </div>
-                    <div className="h-1 overflow-hidden rounded-full bg-[var(--ui-fill-strong)]">
-                      <div
-                        className="h-full rounded-full bg-[var(--ui-primary-bg)]"
-                        style={{ width: `${maxApp ? (seconds / maxApp) * 100 : 0}%` }}
-                      />
-                    </div>
-                  </li>
-                ))}
+              <div className="ui-card px-5 py-1.5">
+                <AppList apps={visibleApps} />
                 {applications.length > TOP_APPS && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => setShowAllApps((v) => !v)}
-                      className="text-[13px] font-medium text-[var(--dx-accent-text)] hover:opacity-75"
-                    >
-                      {showAllApps ? "Show less" : `Show all ${applications.length}`}
-                    </button>
-                  </li>
+                  <button
+                    type="button"
+                    onClick={() => setShowAllApps((v) => !v)}
+                    className="w-full border-t border-[var(--ui-hairline)] py-2.5 text-left text-[13px] font-medium text-[var(--dx-accent-text)] hover:opacity-75"
+                  >
+                    {showAllApps ? "Show less" : `Show all ${applications.length}`}
+                  </button>
                 )}
-              </ul>
+              </div>
             </section>
           )}
 
@@ -204,6 +161,8 @@ export default function Reports() {
           )}
         </>
       )}
+
+      <WeeklySummary date={selectedDate} />
     </div>
   );
 }

@@ -107,7 +107,7 @@ export default function WeeklySummary({ date }: { date: string }) {
         <h2 className="text-[15px] font-semibold">
           Week <span className="ml-1 text-[13px] font-normal text-[var(--ui-secondary)]">{range}</span>
         </h2>
-        <button type="button" onClick={() => void copy()} disabled={!data || !!empty} className="ui-btn h-8 px-4 text-[13px] disabled:opacity-40">
+        <button type="button" onClick={() => void copy()} disabled={!data || !!empty} className="cal-link-btn disabled:opacity-40">
           {copied || "Copy summary"}
         </button>
       </div>
@@ -117,7 +117,7 @@ export default function WeeklySummary({ date }: { date: string }) {
         <p className="text-[13px] text-[var(--ui-tertiary)]">Loading…</p>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2">
-          {column("Time per client", data.clients.map((c) => [c.name, `${hoursLabel(c.hours)} · ${plural(c.items, "item", "items")}`]), "No finished calendar entries.")}
+          {column("Time per client", data.clients.map((c) => [c.name, c.hours ? hoursLabel(c.hours) : plural(c.items, "item", "items")]), "No finished calendar entries.")}
           {column("Check-ins by work type", data.types.map(([t, n]) => [t, String(n)]), "No check-ins.")}
         </div>
       )}

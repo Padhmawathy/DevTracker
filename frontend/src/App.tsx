@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import TopNav, { type Page } from "./components/TopNav";
 import JobMark from "./components/JobMark";
+import AppList from "./components/AppList";
+import { formatDuration } from "./lib/duration";
 import { getCurrent } from "@tauri-apps/plugin-deep-link";
 import ActivityTimeline from "./pages/ActivityTimeline";
 import CheckIns from "./pages/CheckIns";
@@ -15,7 +17,6 @@ import { isTauri } from "@tauri-apps/api/core";
 type DailySummary = {
   date: string;
   total_tracked_seconds: number;
-  activity_count: number;
   checkin_count: number;
   application_usage: Record<string, number>;
   projects: Record<string, unknown>;
@@ -30,22 +31,6 @@ const PAGE_TITLES: Record<Page, string> = {
   reports: "Reports",
   settings: "Settings",
 };
-
-function formatDuration(seconds: number): string {
-  const total = Math.max(0, Math.round(seconds || 0));
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-
-  if (hours > 0) {
-    return `${hours}h ${minutes}m`;
-  }
-
-  if (minutes > 0) {
-    return `${minutes}m`;
-  }
-
-  return total > 0 ? `${total}s` : "0m";
-}
 
 function getTodayLabel() {
   return new Intl.DateTimeFormat("en-IN", {
@@ -191,7 +176,6 @@ function Overview({
   }, []);
 
   const usage = Object.entries(summary?.application_usage ?? {}).sort((a, b) => b[1] - a[1]);
-  const maxUsage = usage.length > 0 ? usage[0][1] : 0;
   const projectCount = Object.keys(summary?.projects ?? {}).length;
 
   const goalMinutes = profile?.daily_focus_goal_minutes ?? 480;
@@ -206,9 +190,9 @@ function Overview({
   const hour = today.getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
+  const checkinCount = summary?.checkin_count ?? 0;
   const stats = [
-    `${summary?.activity_count ?? 0} sessions`,
-    `${summary?.checkin_count ?? 0} check-ins`,
+    `${checkinCount} ${checkinCount === 1 ? "check-in" : "check-ins"}`,
     `${projectCount} ${projectCount === 1 ? "project" : "projects"}`,
   ];
 
@@ -298,26 +282,7 @@ function Overview({
           {usage.length === 0 ? (
             <Empty>{loading ? "Loading…" : "No activity tracked yet today."}</Empty>
           ) : (
-            <ul className="space-y-3.5 px-5 pb-5 pt-2">
-              {usage.slice(0, 5).map(([app, seconds]) => (
-                <li key={app}>
-                  <div className="mb-1 flex items-baseline justify-between gap-3">
-                    <span className="truncate text-[14px]" title={app}>
-                      {app}
-                    </span>
-                    <span className="shrink-0 text-[13px] tabular-nums text-[var(--ui-secondary)]">
-                      {formatDuration(seconds)}
-                    </span>
-                  </div>
-                  <div className="h-1 overflow-hidden rounded-full bg-[var(--ui-fill-strong)]">
-                    <div
-                      className="h-full rounded-full bg-[var(--ui-primary-bg)]"
-                      style={{ width: `${maxUsage > 0 ? (seconds / maxUsage) * 100 : 0}%` }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <AppList apps={usage.slice(0, 5)} className="px-5 pb-4 pt-1" />
           )}
         </section>
       </div>
