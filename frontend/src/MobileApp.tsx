@@ -145,13 +145,14 @@ export default function MobileApp() {
 
   const page = useRef<HTMLElement>(null);
   const dragged = useRef(0);
+  const leaving = useRef(false);
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const shift = (x: number) => ({ transform: `translateX(${x}px)` });
 
   /** The section follows the finger, with resistance where there is nowhere to go. */
   function drag(dx: number) {
     const el = page.current;
-    if (!el || reducedMotion()) return;
+    if (!el || leaving.current || reducedMotion()) return;
     if (dx === 0) {
       el.style.transform = "";
       if (dragged.current) el.animate([shift(dragged.current), shift(0)], { duration: 220, easing: "ease-out" });
@@ -164,6 +165,7 @@ export default function MobileApp() {
   }
 
   const swipe = useSwipeTabs((step) => {
+    if (leaving.current) return;
     const next = TAB_KEYS[TAB_KEYS.indexOf(tab) + step];
     if (!next) return drag(0);
     const el = page.current;
@@ -173,7 +175,9 @@ export default function MobileApp() {
     const leave = el.animate([shift(dragged.current), shift(-step * width)], { duration: 140, easing: "ease-in", fill: "forwards" });
     el.style.transform = "";
     dragged.current = 0;
+    leaving.current = true;
     leave.onfinish = () => {
+      leaving.current = false;
       // A section that slides in whole shouldn't also have its cards rising.
       el.dataset.swiped = "";
       flushSync(() => open(next));
@@ -183,7 +187,7 @@ export default function MobileApp() {
   }, drag);
 
   return (
-    <div className="min-h-screen overflow-x-clip text-[var(--dx-heading)]" {...swipe}>
+    <div className="dt-swipe min-h-screen overflow-x-clip text-[var(--dx-heading)]" {...swipe}>
       <main
         ref={page}
         className="mx-auto w-full max-w-[640px] px-4"

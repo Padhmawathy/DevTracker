@@ -1,5 +1,5 @@
 import { useRef, type TouchEvent } from "react";
-import { swipeStep, type Point } from "./swipe";
+import { fromEdge, swipeStep, type Point } from "./swipe";
 
 /** True where a sideways drag already means something else. */
 function ownsSwipe(target: EventTarget | null): boolean {
@@ -27,9 +27,11 @@ export function useSwipeTabs(onStep: (step: -1 | 1) => void, onDrag: (dx: number
 
   return {
     onTouchStart(e: TouchEvent) {
-      // An open editor or panel (see useBackClose) must not be swiped away.
-      const blocked = e.touches.length !== 1 || window.history.state?.devtrackPanel || ownsSwipe(e.target);
+      // A second finger ends the swipe and puts the section back.
+      if (e.touches.length !== 1) return release();
       const t = e.touches[0];
+      // An open editor or panel (see useBackClose) must not be swiped away.
+      const blocked = window.history.state?.devtrackPanel || fromEdge(t.clientX, window.innerWidth) || ownsSwipe(e.target);
       axis.current = null;
       start.current = blocked ? null : { x: t.clientX, y: t.clientY, time: e.timeStamp };
     },
@@ -38,15 +40,17 @@ export function useSwipeTabs(onStep: (step: -1 | 1) => void, onDrag: (dx: number
       if (!from || e.touches.length !== 1) return;
       const dx = e.touches[0].clientX - from.x;
       const dy = e.touches[0].clientY - from.y;
-      // Decide once whether this finger is scrolling or changing section.
-      if (!axis.current && Math.hypot(dx, dy) > 10) axis.current = Math.abs(dx) > Math.abs(dy) * 1.7 ? "x" : "y";
+      // Decide once whether this finger is scrolling or changing section,
+      // splitting at 45 degrees as the browser does.
+      if (!axis.current && Math.hypot(dx, dy) > 10) axis.current = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
       if (axis.current === "x") onDrag(dx);
     },
     onTouchEnd(e: TouchEvent) {
       const from = start.current;
       if (!from) return;
       const t = e.changedTouches[0];
-      const step = axis.current === "y" ? 0 : swipeStep(from, { x: t.clientX, y: t.clientY, time: e.timeStamp }, window.innerWidth);
+      const end = { x: t.clientX, y: t.clientY, time: e.timeStamp };
+      const step = axis.current === "y" ? 0 : swipeStep(from, end, window.innerWidth, axis.current === "x");
       if (step === 0) return release();
       start.current = null;
       axis.current = null;

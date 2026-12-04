@@ -11,6 +11,12 @@
   --dx-surface: #1d1d20;
 }
 
+/* The browser scrolls up and down; sideways drags are left to the section swipe.
+   Without this it takes the finger over part-way and the swipe is lost. */
+:root[data-platform="phone"] .dt-swipe {
+  touch-action: pan-y pinch-zoom;
+}
+
 /* Task lists as plain pills. */
 :root[data-platform="phone"] .dt-list-btn {
   border-radius: 999px;
