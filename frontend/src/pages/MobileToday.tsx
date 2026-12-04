@@ -5,6 +5,7 @@ import {
   getNotes,
   getTasks,
   getEvents,
+  getJobs,
   updateTask,
   type Note,
   type Task,
@@ -12,7 +13,11 @@ import {
   type EventColor,
 } from "../services/api";
 import JobMark from "../components/JobMark";
+import UpdateSheet from "../components/UpdateSheet";
+import WeekSheet from "../components/WeekSheet";
+import { buildWeek } from "../lib/week";
 import { todayIso } from "../lib/dates";
+import { effectiveDue } from "../lib/repeat";
 
 const EVENT_COLOR: Record<EventColor, string> = {
   blue: "#0a84ff", green: "#30d158", orange: "#ff9f0a", red: "#ff453a",
@@ -73,14 +78,18 @@ export default function MobileToday({ onOpen }: { onOpen: (tab: "tasks" | "calen
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const reload = () => setRefreshKey((k) => k + 1);
+  const [writing, setWriting] = useState(false);
+  const [hasClients, setHasClients] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getTasks(), getEvents(today, today), getNotes(), getDeveloperProfile()])
-      .then(([t, e, c, p]) => {
+    Promise.all([getTasks(), getEvents(today, today), getNotes(), getDeveloperProfile(), getJobs()])
+      .then(([t, e, c, p, j]) => {
         if (cancelled) return;
         setName(p.display_name.trim());
         setTasks(t);
+        setHasClients(j.some((job) => job.status === "active"));
         setEvents(e);
         setNotes(c.slice(0, 3));
         setError("");
@@ -94,9 +103,10 @@ export default function MobileToday({ onOpen }: { onOpen: (tab: "tasks" | "calen
   }, [today, refreshKey]);
 
   // Due today or overdue and still open, plus what was finished today.
-  const open = tasks.filter((t) => t.status !== "done" && t.due_date && t.due_date <= today);
+  const open = tasks.filter((t) => t.status !== "done" && (effectiveDue(t) ?? "9999") <= today);
   const doneToday = tasks.filter((t) => t.status === "done" && t.completed_at?.slice(0, 10) === today);
   const total = open.length + doneToday.length;
+  const week = buildWeek(tasks, today);
 
   async function toggle(task: Task) {
     try {
@@ -150,6 +160,25 @@ export default function MobileToday({ onOpen }: { onOpen: (tab: "tasks" | "calen
         </div>
       </section>
 
+      <button type="button" onClick={() => setReviewing(true)} className="ui-card flex w-full items-center justify-between gap-3 p-4 text-left">
+        <span>
+          <span className="block text-[15px] font-semibold">My week</span>
+          <span className="mt-0.5 block text-[13px] text-[var(--ui-secondary)]">
+            {week.done} done{week.streaks.length > 0 && ` · 🔥 ${week.streaks[0].title}, ${week.streaks[0].count} in a row`}
+          </span>
+        </span>
+        <span aria-hidden="true" className="text-[20px] text-[var(--ui-tertiary)]">›</span>
+      </button>
+      {reviewing && <WeekSheet tasks={tasks} today={today} onChanged={reload} onClose={() => setReviewing(false)} />}
+
+      {/* Reporting to someone only makes sense for people who keep clients. */}
+      {hasClients && (
+        <button type="button" onClick={() => setWriting(true)} className="ui-btn-primary h-12 w-full text-[16px]">
+          Write my update
+        </button>
+      )}
+      {writing && <UpdateSheet tasks={tasks} today={today} onClose={() => setWriting(false)} />}
+
       <form onSubmit={quickAdd} className="ui-card flex items-center gap-2 p-2 pl-4">
         <input
           value={title}
@@ -173,7 +202,7 @@ export default function MobileToday({ onOpen }: { onOpen: (tab: "tasks" | "calen
           <ul>
             {[...open, ...doneToday].map((task) => {
               const done = task.status === "done";
-              const overdue = !done && task.due_date! < today;
+              const overdue = !done && !!task.due_date && task.due_date < today;
               return (
                 <li key={task.id}>
                   <button

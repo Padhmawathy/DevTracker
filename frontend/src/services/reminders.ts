@@ -4,6 +4,7 @@
  * current plan, so edits, deletes and completed tasks are always reflected.
  */
 import { IS_ANDROID } from "../lib/platform";
+import { staleReminders } from "../lib/staleReminders";
 import type { StoreData } from "./localStore";
 import { isOurReminderId, planReminders } from "./reminderPlan";
 
@@ -50,6 +51,15 @@ async function sync(data: StoreData): Promise<void> {
       vibration: true,
     });
     channelReady = true;
+  }
+
+  // Older notifications of a repeating task only pile up: keep one.
+  try {
+    const stale = staleReminders(await n.active());
+    // An empty list would clear every notification, so only call with something to remove.
+    if (stale.length) await n.removeActive(stale.map(({ id, tag }) => ({ id, tag: tag ?? undefined })));
+  } catch (err) {
+    console.warn("[DevTrack] could not tidy notifications", err);
   }
 
   const ours = (await n.pending()).map((p) => p.id).filter(isOurReminderId);

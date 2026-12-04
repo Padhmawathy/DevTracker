@@ -596,6 +596,11 @@ export function handleLocalRequest(data: StoreData, req: LocalRequest, now: Date
           const remind_at = v.remind_at === undefined ? task.remind_at ?? null : v.remind_at;
           const repeat = v.repeat === undefined ? task.repeat ?? "none" : v.repeat;
           const justCompleted = v.status === "done" && task.status !== "done";
+          // Ticking a repeating task ahead of time would push the whole series further out.
+          const day = v.due_date ?? remind_at?.slice(0, 10);
+          if (justCompleted && repeat !== "none" && day && day > stamp.slice(0, 10)) {
+            throw new HttpError(422, `This task repeats. You can tick it on ${day.split("-").reverse().join("/")}.`);
+          }
           Object.assign(task, v, { updated_at: stamp, completed_at, remind_at, repeat });
           // Finishing a repeating task schedules the next one.
           if (justCompleted && repeat !== "none") {
@@ -617,7 +622,8 @@ export function handleLocalRequest(data: StoreData, req: LocalRequest, now: Date
               ...task,
               id: data.next_id.tasks++,
               status: "todo",
-              due_date: nextDue,
+              // A due date the person cleared stays cleared; the reminder carries the date.
+              due_date: task.due_date || !nextRemind ? nextDue : null,
               remind_at: nextRemind,
               created_at: stamp,
               updated_at: stamp,

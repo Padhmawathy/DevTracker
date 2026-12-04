@@ -17,7 +17,7 @@ export const TASK_ID_BASE = 1_000_000;
 export const EVENT_ID_BASE = 2_000_000;
 export const REPEAT_TASK_ID_BASE = 500_000_000;
 /** How many upcoming occurrences of one repeating task can be scheduled. */
-const IDS_PER_TASK = 100;
+export const IDS_PER_TASK = 100;
 export const isOurReminderId = (id: number) => id >= TASK_ID_BASE && id < 1_000_000_000;
 
 /** All-day events remind relative to 9:00 that morning. */

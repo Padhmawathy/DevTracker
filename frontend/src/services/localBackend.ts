@@ -52,6 +52,10 @@ function store(): Promise<StoreData> {
     loaded = readSaved();
     // Re-plan reminders each time the app starts (alarms can be lost on reboot).
     loaded.then(syncReminders, () => undefined);
+    // Coming back to an app that stayed open counts as opening it too.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") loaded?.then(syncReminders, () => undefined);
+    });
   }
   return loaded;
 }

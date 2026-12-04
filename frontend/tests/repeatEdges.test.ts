@@ -15,14 +15,13 @@ function finish(now: string, due: string | null, remind: string | null, repeat =
   return [data.tasks[1].due_date, data.tasks[1].remind_at];
 }
 
-// The same cases as tests/test_task_repeat_edges.py: laptop and phone must agree.
+// Shared cases with tests/test_task_repeat_edges.py. Unlike the laptop, the phone
+// refuses early ticks and leaves an empty due date empty (see phoneRepeat.test.ts).
 test("finishing at awkward moments", () => {
   assert.deepEqual(finish("2026-12-31T20:00", "2026-12-31", "2026-12-31T18:00"), ["2027-01-01", "2027-01-01T18:00"]);
   assert.deepEqual(finish("2026-12-03T07:00", "2026-12-03", "2026-12-03T18:00"), ["2026-12-04", "2026-12-04T18:00"]);
-  assert.deepEqual(finish("2026-12-03T07:00", "2026-12-10", "2026-12-10T18:00"), ["2026-12-11", "2026-12-11T18:00"]);
-  assert.deepEqual(finish("2026-12-03T07:00", null, "2026-11-01T18:00"), ["2026-12-04", "2026-12-04T18:00"]);
+  assert.deepEqual(finish("2026-12-03T07:00", null, "2026-11-01T18:00"), [null, "2026-12-04T18:00"]);
   assert.deepEqual(finish("2026-12-03T07:00", null, null), ["2026-12-04", null]);
-  assert.deepEqual(finish("2026-12-03T20:00", "2026-12-04", "2026-12-03T18:00"), ["2026-12-05", "2026-12-04T18:00"]);
   assert.deepEqual(finish("2026-12-03T07:00", "2026-11-16", "2026-11-16T09:00", "weekly"), ["2026-12-07", "2026-12-07T09:00"]);
 });
 

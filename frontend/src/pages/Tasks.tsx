@@ -13,6 +13,8 @@ import {
   type TaskStatus,
 } from "../services/api";
 import JobMark from "../components/JobMark";
+import { IS_MOBILE } from "../lib/platform";
+import { dailyReminder, effectiveDue } from "../lib/repeat";
 import { useBackClose } from "../lib/useBackClose";
 import { defaultReminder } from "../lib/dates";
 import { ensureNotificationPermission } from "../services/reminders";
@@ -28,6 +30,9 @@ const SMART_LISTS: { key: SmartList; label: string; color: string; icon: string 
   { key: "all", label: "All", color: "#636366", icon: "M4 13l2.5-7h11L20 13M4 13v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5M4 13h4.5a3.5 3.5 0 0 0 7 0H20" },
   { key: "completed", label: "Completed", color: "#30d158", icon: "m5 12 4.5 4.5L19 7" },
 ];
+
+// The phone keeps to the essentials: "All" already covers what is scheduled.
+const shownLists = IS_MOBILE ? SMART_LISTS.filter((l) => l.key !== "scheduled") : SMART_LISTS;
 
 const PRIORITIES: { value: TaskPriority; label: string }[] = [
   { value: "none", label: "None" },
@@ -65,6 +70,12 @@ function dueLabel(due: string, today: string): { text: string; overdue: boolean 
   return { text, overdue: due < today };
 }
 
+/** Due today or earlier. The phone also counts daily tasks that only have a reminder. */
+function isDue(task: Task, today: string): boolean {
+  const day = IS_MOBILE ? effectiveDue(task) : task.due_date;
+  return !!day && day <= today;
+}
+
 type Draft = {
   title: string;
   notes: string;
@@ -86,6 +97,37 @@ const REPEAT_LABELS: Record<Repeat, string> = {
   monthly: "Every month",
   yearly: "Every year",
 };
+
+/** On the phone a daily reminder is just a time; the date looks after itself. */
+const timeOnly = (repeat: Repeat) => IS_MOBILE && repeat === "daily";
+
+/** The reminder to keep when Repeat is switched: on the phone, the next time that clock time comes round. */
+function reminderFor(repeat: Repeat, remindAt: string, dueDate: string | null): string {
+  return timeOnly(repeat) && remindAt ? dailyReminder(remindAt.slice(11, 16), dueDate || null) : remindAt;
+}
+
+/** A date and time, or only a time for a daily reminder on the phone. */
+function RemindInput({ value, repeat, dueDate, onChange, className }: {
+  value: string;
+  repeat: Repeat;
+  dueDate: string | null;
+  onChange: (value: string) => void;
+  className: string;
+}) {
+  const short = timeOnly(repeat);
+  return (
+    <input
+      type={short ? "time" : "datetime-local"}
+      value={short ? value.slice(11, 16) : value}
+      onChange={(e) => {
+        const next = e.target.value;
+        onChange(short ? (next ? dailyReminder(next.slice(0, 5), dueDate) : "") : next.slice(0, 16));
+      }}
+      className={className}
+      aria-label={short ? "Remind me every day at" : "Remind me at"}
+    />
+  );
+}
 
 /** A task either repeats (daily) or it doesn't: one switch. */
 function RepeatRow({ value, onChange }: { value: Repeat; onChange: (repeat: Repeat) => void }) {
@@ -212,7 +254,7 @@ export default function Tasks() {
       if (t.job_id != null) byJob.set(t.job_id, (byJob.get(t.job_id) ?? 0) + 1);
     }
     return {
-      today: open.filter((t) => t.due_date && t.due_date <= today).length,
+      today: open.filter((t) => isDue(t, today)).length,
       scheduled: open.filter((t) => t.due_date).length,
       all: open.length,
       completed: tasks.length - open.length,
@@ -225,7 +267,7 @@ export default function Tasks() {
   const { visible, completedInList } = useMemo(() => {
     switch (listKey) {
       case "today":
-        return { visible: open.filter((t) => t.due_date && t.due_date <= today), completedInList: [] };
+        return { visible: open.filter((t) => isDue(t, today)), completedInList: [] };
       case "scheduled":
         return { visible: open.filter((t) => t.due_date), completedInList: [] };
       case "all":
@@ -449,7 +491,7 @@ export default function Tasks() {
       >
         {/* ---------------- Lists ---------------- */}
         <nav aria-label="Task lists" className="cal-scroll flex gap-1 overflow-x-auto lg:min-h-0 lg:flex-col lg:overflow-x-hidden">
-          {SMART_LISTS.map((list) => (
+          {shownLists.map((list) => (
             <ListButton
               key={list.key}
               active={listKey === list.key}
@@ -526,14 +568,21 @@ export default function Tasks() {
                 <div className="cal-group">
                   <label className="cal-row">
                     <span className="sr-only">Remind me at</span>
-                    <input
-                      type="datetime-local"
+                    <RemindInput
                       value={quickRemind}
-                      onChange={(e) => setQuickRemind(e.target.value.slice(0, 16))}
+                      repeat={quickRepeat}
+                      dueDate={listKey === "today" ? today : null}
+                      onChange={setQuickRemind}
                       className="cal-field"
                     />
                   </label>
-                  <RepeatRow value={quickRepeat} onChange={setQuickRepeat} />
+                  <RepeatRow
+                    value={quickRepeat}
+                    onChange={(repeat) => {
+                      setQuickRepeat(repeat);
+                      setQuickRemind(reminderFor(repeat, quickRemind, listKey === "today" ? today : null));
+                    }}
+                  />
                 </div>
                 <div className="flex items-center justify-between px-1">
                   <button
@@ -633,7 +682,13 @@ export default function Tasks() {
                     <input
                       type="date"
                       value={draft.due_date}
-                      onChange={(e) => setDraft({ ...draft, due_date: e.target.value })}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          due_date: e.target.value,
+                          remind_at: reminderFor(draft.repeat, draft.remind_at, e.target.value),
+                        })
+                      }
                       className="cal-field"
                     />
                     {draft.due_date && (
@@ -645,12 +700,12 @@ export default function Tasks() {
                   {(
                     <label className="cal-row">
                       <span className="cal-row-label">Remind</span>
-                      <input
-                        type="datetime-local"
+                      <RemindInput
                         value={draft.remind_at}
-                        onChange={(e) => setDraft({ ...draft, remind_at: e.target.value.slice(0, 16) })}
+                        repeat={draft.repeat}
+                        dueDate={draft.due_date}
+                        onChange={(remind_at) => setDraft({ ...draft, remind_at })}
                         className="cal-field min-w-0 flex-1 !text-[13px]"
-                        aria-label="Remind me at"
                       />
                       {draft.remind_at ? (
                         <button type="button" aria-label="Clear reminder" className="shrink-0 text-[16px] leading-none text-[var(--ui-secondary)] hover:text-[var(--dx-heading)]" onClick={() => setDraft({ ...draft, remind_at: "" })}>
@@ -660,7 +715,7 @@ export default function Tasks() {
                         <button
                           type="button"
                           className="cal-link-btn shrink-0"
-                          onClick={() => setDraft({ ...draft, remind_at: defaultReminder(draft.due_date) })}
+                          onClick={() => setDraft({ ...draft, remind_at: reminderFor(draft.repeat, defaultReminder(draft.due_date), draft.due_date) })}
                         >
                           Add
                         </button>
@@ -674,7 +729,11 @@ export default function Tasks() {
                         ...draft,
                         repeat,
                         // A repeat needs a time to ring at.
-                        remind_at: repeat !== "none" && !draft.remind_at ? defaultReminder(draft.due_date) : draft.remind_at,
+                        remind_at: reminderFor(
+                          repeat,
+                          repeat !== "none" && !draft.remind_at ? defaultReminder(draft.due_date) : draft.remind_at,
+                          draft.due_date,
+                        ),
                       })
                     }
                   />
@@ -701,18 +760,20 @@ export default function Tasks() {
                       ))}
                     </select>
                   </label>
-                  <label className="cal-row">
-                    <span className="cal-row-label">Status</span>
-                    <select
-                      value={draft.status}
-                      onChange={(e) => setDraft({ ...draft, status: e.target.value as TaskStatus })}
-                      className="cal-field"
-                    >
-                      {STATUSES.map((s) => (
-                        <option key={s.value} value={s.value}>{s.label}</option>
-                      ))}
-                    </select>
-                  </label>
+                  {!IS_MOBILE && (
+                    <label className="cal-row">
+                      <span className="cal-row-label">Status</span>
+                      <select
+                        value={draft.status}
+                        onChange={(e) => setDraft({ ...draft, status: e.target.value as TaskStatus })}
+                        className="cal-field"
+                      >
+                        {STATUSES.map((s) => (
+                          <option key={s.value} value={s.value}>{s.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
               </div>
 
