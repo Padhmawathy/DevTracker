@@ -77,9 +77,9 @@
   :root[data-platform="phone"] main li {
     animation: dt-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
-  :root[data-platform="phone"] main[data-swiped] .ui-card,
-  :root[data-platform="phone"] main[data-swiped] .cal-card,
-  :root[data-platform="phone"] main[data-swiped] li {
+  :root[data-platform="phone"] main [data-swiped] .ui-card,
+  :root[data-platform="phone"] main [data-swiped] .cal-card,
+  :root[data-platform="phone"] main [data-swiped] li {
     animation: none;
   }
   .dt-sheet { animation: dt-sheet 0.38s cubic-bezier(0.16, 1, 0.3, 1) backwards; }

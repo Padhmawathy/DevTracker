@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useEffect, useState } from "react";
 import AppIcon from "./components/AppIcon";
 import TabBar, { type TabKey } from "./components/TabBar";
 import BackupSection from "./components/BackupSection";
@@ -9,7 +8,7 @@ import Tasks from "./pages/Tasks";
 import MobileCalendar from "./pages/MobileCalendar";
 import Notes from "./pages/Notes";
 import { getThemePreference, setThemePreference, type ThemePreference } from "./theme";
-import { useSwipeTabs } from "./lib/useSwipeTabs";
+import { usePager } from "./lib/usePager";
 import { getDeveloperProfile, updateDeveloperProfile, type DeveloperProfile } from "./services/api";
 import "./pages/calendar.css";
 
@@ -143,69 +142,50 @@ export default function MobileApp() {
     window.scrollTo({ top: 0 });
   }
 
-  const page = useRef<HTMLElement>(null);
-  const dragged = useRef(0);
-  const leaving = useRef(false);
-  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const shift = (x: number) => ({ transform: `translateX(${x}px)` });
+  const { track, swipe, panes } = usePager(TAB_KEYS, tab, open);
 
-  /** The section follows the finger, with resistance where there is nowhere to go. */
-  function drag(dx: number) {
-    const el = page.current;
-    if (!el || leaving.current || reducedMotion()) return;
-    if (dx === 0) {
-      el.style.transform = "";
-      if (dragged.current) el.animate([shift(dragged.current), shift(0)], { duration: 220, easing: "ease-out" });
-      dragged.current = 0;
-      return;
-    }
-    const blocked = !TAB_KEYS[TAB_KEYS.indexOf(tab) + (dx < 0 ? 1 : -1)];
-    dragged.current = blocked ? dx * 0.2 : dx;
-    el.style.transform = shift(dragged.current).transform;
-  }
-
-  const swipe = useSwipeTabs((step) => {
-    if (leaving.current) return;
-    const next = TAB_KEYS[TAB_KEYS.indexOf(tab) + step];
-    if (!next) return drag(0);
-    const el = page.current;
-    if (!el || reducedMotion()) return open(next);
-    const width = window.innerWidth;
-    // Carry the old section off from under the finger, then bring the next one in behind it.
-    const leave = el.animate([shift(dragged.current), shift(-step * width)], { duration: 140, easing: "ease-in", fill: "forwards" });
-    el.style.transform = "";
-    dragged.current = 0;
-    leaving.current = true;
-    leave.onfinish = () => {
-      leaving.current = false;
-      // A section that slides in whole shouldn't also have its cards rising.
-      el.dataset.swiped = "";
-      flushSync(() => open(next));
-      leave.cancel();
-      el.animate([shift(step * width), shift(0)], { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-    };
-  }, drag);
-
-  return (
-    <div className="dt-swipe min-h-screen overflow-x-clip text-[var(--dx-heading)]" {...swipe}>
-      <main
-        ref={page}
-        className="mx-auto w-full max-w-[640px] px-4"
-        style={{
-          paddingTop: "calc(env(safe-area-inset-top) + 16px)",
-          paddingBottom: "calc(env(safe-area-inset-bottom) + 116px)",
-        }}
-      >
-        {tab === "today" && <MobileToday onOpen={open} />}
-        {tab === "tasks" && (
+  function section(key: Tab) {
+    switch (key) {
+      case "today":
+        return <MobileToday onOpen={open} />;
+      case "tasks":
+        return (
           <>
             <h1 className="mb-4 text-[30px] font-bold leading-tight tracking-[-0.03em]">Tasks</h1>
             <Tasks />
           </>
-        )}
-        {tab === "calendar" && <MobileCalendar />}
-        {tab === "notes" && <Notes />}
-        {tab === "more" && <More />}
+        );
+      case "calendar":
+        return <MobileCalendar />;
+      case "notes":
+        return <Notes />;
+      default:
+        return <More />;
+    }
+  }
+
+  return (
+    <div className="dt-swipe min-h-screen overflow-x-clip text-[var(--dx-heading)]" {...swipe}>
+      <main ref={track} className="relative">
+        {panes.map(({ key, side, top, swiped }) => (
+          <div
+            key={key}
+            data-swiped={swiped ? "" : undefined}
+            aria-hidden={side !== 0 || undefined}
+            inert={side !== 0}
+            style={side === 0 ? undefined : { position: "absolute", top, left: `${side * 100}%`, width: "100%", height: "100vh", overflow: "clip" }}
+          >
+            <div
+              className="mx-auto w-full max-w-[640px] px-4"
+              style={{
+                paddingTop: "calc(env(safe-area-inset-top) + 16px)",
+                paddingBottom: "calc(env(safe-area-inset-bottom) + 116px)",
+              }}
+            >
+              {section(key)}
+            </div>
+          </div>
+        ))}
       </main>
 
       {/* Keeps scrolled content from showing behind the phone's clock and icons. */}
@@ -215,13 +195,7 @@ export default function MobileApp() {
         style={{ height: "env(safe-area-inset-top)", background: "var(--ui-page)" }}
       />
 
-      <TabBar
-        active={tab}
-        onSelect={(next) => {
-          delete page.current?.dataset.swiped;
-          open(next);
-        }}
-      />
+      <TabBar active={tab} onSelect={open} />
     </div>
   );
 }
