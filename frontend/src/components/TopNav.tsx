@@ -7,6 +7,7 @@ export type Page =
   | "activity"
   | "checkins"
   | "calendar"
+  | "notes"
   | "reports"
   | "settings";
 
@@ -20,6 +21,7 @@ const TABS: { id: Page; label: string }[] = [
   { id: "tasks", label: "Tasks" },
   { id: "checkins", label: "Check-ins" },
   { id: "calendar", label: "Calendar" },
+  { id: "notes", label: "Notes" },
   { id: "reports", label: "Reports" },
 ];
 
