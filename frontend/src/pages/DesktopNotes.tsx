@@ -47,8 +47,8 @@ export default function DesktopNotes() {
 
   return (
     // One sheet: a narrow list and the page you are writing on.
-    <div className="ui-card flex flex-col overflow-hidden !p-0 lg:h-full lg:flex-row">
-      <aside className="flex max-h-[300px] min-h-0 shrink-0 flex-col border-b border-[var(--ui-hairline)] lg:max-h-none lg:w-[260px] lg:border-b-0 lg:border-r">
+    <div className="ui-card flex flex-col overflow-hidden !p-0 md:h-full md:flex-row">
+      <aside className="flex max-h-[300px] min-h-0 shrink-0 flex-col border-b border-[var(--ui-hairline)] md:max-h-none md:w-[240px] md:border-b-0 md:border-r lg:w-[260px]">
         <div className="flex h-12 shrink-0 items-center gap-1 pl-4 pr-2">
           <input
             type="search"
@@ -95,7 +95,7 @@ export default function DesktopNotes() {
         </ul>
       </aside>
 
-      <div className="flex min-h-[420px] min-w-0 flex-1 flex-col lg:min-h-0">
+      <div className="flex min-h-[420px] min-w-0 flex-1 flex-col md:min-h-0">
         {open ? (
           <Editor
             key={open.session}

@@ -451,6 +451,8 @@ export default function App() {
           className={[
             "min-h-0 flex-1 overflow-y-auto",
             fitsWindow ? "lg:overflow-hidden" : "",
+            // Notes keeps its two columns in a narrow window, so it fits sooner.
+            activePage === "notes" ? "md:overflow-hidden" : "",
           ].join(" ")}
         >
           <div
@@ -459,6 +461,7 @@ export default function App() {
               fitsWindow
                 ? "pb-16 sm:pt-8 lg:flex lg:h-full lg:flex-col lg:pb-6"
                 : "pb-16 sm:pt-10",
+              activePage === "notes" ? "md:flex md:h-full md:flex-col md:pb-6" : "",
             ].join(" ")}
           >
             {/* Overview draws its own greeting header; Notes is all page. */}
@@ -473,7 +476,7 @@ export default function App() {
               </h1>
             )}
 
-            <div className={fitsWindow ? "lg:min-h-0 lg:flex-1" : ""}>
+            <div className={activePage === "notes" ? "md:min-h-0 md:flex-1" : fitsWindow ? "lg:min-h-0 lg:flex-1" : ""}>
               {renderPage()}
             </div>
           </div>
