@@ -1,0 +1,9 @@
+renders/
+.hyperframes/
+.media/
+snapshots/
+node_modules/
+*.mp4
+*.log
+.thumbnails/
+.waveform-cache/

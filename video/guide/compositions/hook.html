@@ -1,0 +1,48 @@
+<template>
+  <style>@font-face{font-family:'Geist';font-weight:400;src:url('assets/fonts/geist-400.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:500;src:url('assets/fonts/geist-500.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:600;src:url('assets/fonts/geist-600.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:700;src:url('assets/fonts/geist-700.woff2') format('woff2')}
+#root{position:absolute;inset:0;overflow:hidden;font-family:'Geist';color:#fff;letter-spacing:-0.01em}
+#root *{margin:0;padding:0;box-sizing:border-box}
+.bg{position:absolute;inset:0}
+.ring{position:absolute;border-radius:50%;border:110px solid rgba(255,255,255,.13)}
+.head{position:absolute;left:96px;right:96px;top:120px;height:270px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.head h1{font-size:84px;line-height:1.08;font-weight:700;letter-spacing:-0.035em}
+.head p{font-size:38px;line-height:1.3;font-weight:500;margin-top:18px;opacity:.92}
+.phone{position:absolute;left:160px;top:430px;width:760px;height:1380px;border-radius:96px;background:#050506;padding:18px;box-shadow:0 40px 70px rgba(0,0,0,.42),inset 0 0 0 3px #4a4a50}
+.screen{position:relative;width:724px;height:1344px;border-radius:80px;overflow:hidden;background:#0c0c0e;color:#fff}
+.island{position:absolute;left:292px;top:22px;width:140px;height:38px;border-radius:20px;background:#000;z-index:5}
+.at{position:absolute}
+.card{position:absolute;left:30px;width:664px;border-radius:36px;background:#1d1d20}
+.title{position:absolute;left:40px;top:100px;font-size:60px;font-weight:700;letter-spacing:-0.03em}
+.sub{font-size:28px;color:#a1a1a8}
+.t{font-size:34px;white-space:nowrap}
+.row{position:absolute;left:0;width:664px;height:100px;display:flex;align-items:center;justify-content:space-between;padding:0 34px;font-size:32px;border-top:1px solid #2e2e33}
+.sw{width:100px;height:60px;border-radius:30px;background:#3a3a40;position:relative}
+.sw i{position:absolute;left:5px;top:5px;width:50px;height:50px;border-radius:25px;background:#fff}
+.circle{position:absolute;width:52px;height:52px;border-radius:50%;border:4px solid #77777f}
+.tabs{position:absolute;left:24px;bottom:26px;width:676px;height:128px;border-radius:64px;background:#1b1b1e;display:flex;align-items:center;justify-content:space-around;font-size:28px;color:#a1a1a8}
+.tabs span{padding:22px 16px;border-radius:44px}
+.tabs .on{font-weight:700}
+.tap{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:rgba(255,255,255,.34);border:4px solid #fff;opacity:0;z-index:9}
+.pill{position:absolute;height:84px;border-radius:42px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:600}
+.note{position:absolute;left:26px;width:672px;height:176px;border-radius:44px;background:#2c2c31;display:flex;align-items:center;gap:28px;padding:0 32px;box-shadow:0 22px 40px rgba(0,0,0,.45)}
+.note b{display:block;font-size:36px;font-weight:600}
+.note span{display:block;font-size:29px;color:#c4c4cb;margin-top:6px}
+.note em{position:absolute;right:34px;top:30px;font-style:normal;font-size:28px;color:#a1a1a8}
+</style>
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
+    <div id="hook-wipe" style="position:absolute;inset:0">
+      <div class="bg" style="background:#0a5bd0"></div>
+      <div class="ring" style="width:1100px;height:1100px;left:-420px;top:1060px" data-layout-ignore data-layout-allow-overflow></div>
+      <div class="head" id="hook-head" style="color:#fff"><h1 id="hook-h1">Your phone<br>reminds you</h1><p id="hook-p">Here is how to set it up</p></div><div class="phone" id="hook-phone"><div class="screen" data-layout-allow-overflow><div class="island"></div><div class="at" style="inset:0;background:#15233f"></div><div class="at" id="hook-clock" style="left:0;width:724px;top:150px;text-align:center"><div style="font-size:36px;font-weight:500">Friday, 4 December</div><div style="font-size:190px;font-weight:600;letter-spacing:-0.05em;line-height:1.1">9:00</div></div><div class="note" id="hook-note" style="top:520px"><svg id="hook-ic" width="100" height="100" viewBox="0 0 1024 1024" style="flex:none"><rect width="1024" height="1024" rx="230" fill="#222226"/><g fill="none" stroke-width="92" stroke-linecap="round" transform="rotate(-90 512 512)"><circle class="seg" cx="512" cy="512" r="270" stroke="#0a84ff" stroke-dasharray="520 1177" stroke-dashoffset="0"/><circle class="seg" cx="512" cy="512" r="270" stroke="#30d158" stroke-dasharray="410 1287" stroke-dashoffset="-682"/><circle class="seg" cx="512" cy="512" r="270" stroke="#ff9f0a" stroke-dasharray="280 1417" stroke-dashoffset="-1254"/></g><path d="M410 520l72 72 140-152" fill="none" stroke="#fff" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Drink medicine</b><span>Task reminder</span></div><em>now</em></div></div></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      
+      tl.fromTo("#hook-note",{y:-760},{y:0,duration:.6,ease:"back.out(1.3)",immediateRender:true},.45);tl.fromTo("#hook-phone",{x:0},{x:12,duration:.07,yoyo:true,repeat:5,ease:"none",immediateRender:false},1.0);tl.fromTo("#hook-h1",{scale:1.08},{scale:1,duration:.6,ease:"power4.out"},0);tl.fromTo("#hook-p",{opacity:0},{opacity:1,duration:0.35,ease:"none"},1.6);tl.to("#hook-note",{scale:1.05,duration:.25,ease:"power2.out"},3.6);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["hook"] = tl;
+    })();
+  </script>
+</template>

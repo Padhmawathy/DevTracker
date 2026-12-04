@@ -16,7 +16,7 @@ import JobMark from "../components/JobMark";
 import UpdateSheet from "../components/UpdateSheet";
 import WeekSheet from "../components/WeekSheet";
 import { buildWeek } from "../lib/week";
-import { todayIso } from "../lib/dates";
+import { shiftDay, todayIso } from "../lib/dates";
 import { effectiveDue } from "../lib/repeat";
 
 const EVENT_COLOR: Record<EventColor, string> = {
@@ -78,6 +78,7 @@ export default function MobileToday({ onOpen }: { onOpen: (tab: "tasks" | "calen
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const reload = () => setRefreshKey((k) => k + 1);
+  const [ticked, setTicked] = useState<Task | null>(null);
   const [writing, setWriting] = useState(false);
   const [hasClients, setHasClients] = useState(false);
   const [reviewing, setReviewing] = useState(false);
@@ -107,10 +108,18 @@ export default function MobileToday({ onOpen }: { onOpen: (tab: "tasks" | "calen
   const doneToday = tasks.filter((t) => t.status === "done" && t.completed_at?.slice(0, 10) === today);
   const total = open.length + doneToday.length;
   const week = buildWeek(tasks, today);
+  // The copy that finishing a repeating task has just created.
+  const upNext =
+    ticked && (ticked.repeat ?? "none") !== "none"
+      ? tasks.find((t) => t.id !== ticked.id && t.status !== "done" && t.title === ticked.title && t.job_id === ticked.job_id && (t.repeat ?? "none") !== "none")
+      : undefined;
+  const upNextDay = upNext ? effectiveDue(upNext) : null;
 
   async function toggle(task: Task) {
     try {
       await updateTask(task.id, payload(task, task.status === "done" ? "todo" : "done"));
+      setTicked(task.status === "done" ? null : task);
+      setError("");
       reload();
     } catch (err) {
       setError((err as Error).message);
@@ -213,7 +222,7 @@ export default function MobileToday({ onOpen }: { onOpen: (tab: "tasks" | "calen
                   >
                     <span
                       aria-hidden="true"
-                      className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-[1.5px] ${
+                      className={`${done && ticked?.id === task.id ? "dt-pop " : ""}flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-[1.5px] ${
                         done ? "border-[#30d158] bg-[#30d158] text-white" : "border-[var(--ui-tertiary)]"
                       }`}
                     >
@@ -242,6 +251,21 @@ export default function MobileToday({ onOpen }: { onOpen: (tab: "tasks" | "calen
           </ul>
         )}
       </section>
+
+      {upNext && (
+        <div role="status" className="dt-rise rounded-[18px] bg-[#30d158]/15 p-4">
+          <p className="text-[12px] font-medium text-[var(--dx-success)]">Next one is ready</p>
+          <p className="mt-1.5 truncate text-[15px]">{upNext.title}</p>
+          {upNextDay && (
+            <p className="mt-0.5 text-[12px] text-[var(--ui-secondary)]">
+              {upNextDay === shiftDay(today, 1)
+                ? "Tomorrow"
+                : new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" }).format(new Date(`${upNextDay}T00:00:00`))}
+              {upNext.remind_at && `, ${clock(upNext.remind_at.slice(11, 16))}`}
+            </p>
+          )}
+        </div>
+      )}
 
       <section className="ui-card p-2">
         <div className="flex items-center justify-between px-3 pb-1 pt-2">

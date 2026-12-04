@@ -565,17 +565,31 @@ export default function Tasks() {
              </div>
              {quickRemindOpen && (
               <div className="mt-2 space-y-2">
-                <div className="cal-group">
-                  <label className="cal-row">
-                    <span className="sr-only">Remind me at</span>
+                {timeOnly(quickRepeat) && (
+                  <label className="dt-time dt-rise">
+                    Pick a time
                     <RemindInput
                       value={quickRemind}
                       repeat={quickRepeat}
                       dueDate={listKey === "today" ? today : null}
                       onChange={setQuickRemind}
-                      className="cal-field"
+                      className=""
                     />
                   </label>
+                )}
+                <div className="cal-group">
+                  {!timeOnly(quickRepeat) && (
+                    <label className="cal-row">
+                      <span className="sr-only">Remind me at</span>
+                      <RemindInput
+                        value={quickRemind}
+                        repeat={quickRepeat}
+                        dueDate={listKey === "today" ? today : null}
+                        onChange={setQuickRemind}
+                        className="cal-field"
+                      />
+                    </label>
+                  )}
                   <RepeatRow
                     value={quickRepeat}
                     onChange={(repeat) => {
@@ -607,6 +621,7 @@ export default function Tasks() {
                     Done
                   </button>
                 </div>
+                {IS_MOBILE && <p className="text-center text-[12px] text-[var(--ui-secondary)]">Then press Enter to add it</p>}
               </div>
              )}
             </form>
@@ -818,6 +833,7 @@ function ListButton({
       onClick={onClick}
       aria-current={active ? "true" : undefined}
       className={[
+        `dt-list-btn ${icon ? "dt-list-smart" : ""}`,
         "flex h-9 shrink-0 items-center gap-2.5 rounded-[8px] px-2.5 text-left text-[14px] transition-colors lg:w-full",
         active ? "bg-[var(--ui-fill-strong)] font-medium text-[var(--dx-heading)]" : "text-[var(--dx-body)] hover:bg-[var(--ui-fill)]",
       ].join(" ")}
@@ -829,7 +845,7 @@ function ListButton({
           <JobMark color={color} emoji={emoji} size="sm" />
         </span>
       )}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="dt-list-label min-w-0 flex-1 truncate">{label}</span>
       {count > 0 && <span className="text-[12px] tabular-nums text-[var(--ui-tertiary)]">{count}</span>}
     </button>
   );

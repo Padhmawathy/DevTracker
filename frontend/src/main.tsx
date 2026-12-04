@@ -12,10 +12,12 @@ import {
   type TrackerSettings,
 } from "./services/api";
 import "./page-theme.css";
+import "./mobile.css";
 // Apply the saved appearance before rendering the interface.
 initializeTheme();
 // Lets CSS adapt to the platform, e.g. room for the macOS window buttons.
 if (IS_MACOS && !IS_MOBILE) document.documentElement.dataset.platform = "macos";
+if (IS_MOBILE) document.documentElement.dataset.platform = "phone";
 const DISMISSED_KEY = "devtrack.consent-declined.v1";
 
 type Screen = "loading" | "welcome" | "app" | "error";

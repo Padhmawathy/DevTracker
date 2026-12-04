@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { getVersion } from "@tauri-apps/api/app";
+import { flushSync } from "react-dom";
 import AppIcon from "./components/AppIcon";
 import TabBar, { type TabKey } from "./components/TabBar";
 import BackupSection from "./components/BackupSection";
+import { HelpSection, RemindersSection } from "./components/MoreSections";
 import MobileToday from "./pages/MobileToday";
 import Tasks from "./pages/Tasks";
 import MobileCalendar from "./pages/MobileCalendar";
 import Notes from "./pages/Notes";
 import { getThemePreference, setThemePreference, type ThemePreference } from "./theme";
-import { IS_ANDROID } from "./lib/platform";
 import { useSwipeTabs } from "./lib/useSwipeTabs";
 import { getDeveloperProfile, updateDeveloperProfile, type DeveloperProfile } from "./services/api";
 import "./pages/calendar.css";
@@ -89,11 +89,6 @@ function NameRow() {
 
 function More() {
   const [theme, setTheme] = useState<ThemePreference>(getThemePreference());
-  const [version, setVersion] = useState("");
-
-  useEffect(() => {
-    if (IS_ANDROID) getVersion().then(setVersion).catch(() => undefined);
-  }, []);
 
   function choose(value: ThemePreference) {
     setTheme(value);
@@ -118,12 +113,15 @@ function More() {
         </div>
       </section>
 
+      <RemindersSection />
+
+      <HelpSection />
+
       <BackupSection />
 
       <section className="ui-card p-5 text-center">
         <AppIcon size={56} className="mx-auto drop-shadow-[0_6px_14px_rgba(0,0,0,0.25)]" />
         <p className="mt-3 text-[17px] font-semibold">DevTrack</p>
-        <p className="mt-0.5 text-[13px] text-[var(--ui-secondary)]">{version ? `Version ${version}` : "Phone preview"}</p>
         <p className="mx-auto mt-3 max-w-[280px] text-[13px] leading-relaxed text-[var(--ui-secondary)]">
           Your tasks, calendar and notes are stored only on this phone. Nothing is sent anywhere.
         </p>
@@ -146,17 +144,43 @@ export default function MobileApp() {
   }
 
   const page = useRef<HTMLElement>(null);
+  const dragged = useRef(0);
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const shift = (x: number) => ({ transform: `translateX(${x}px)` });
+
+  /** The section follows the finger, with resistance where there is nowhere to go. */
+  function drag(dx: number) {
+    const el = page.current;
+    if (!el || reducedMotion()) return;
+    if (dx === 0) {
+      el.style.transform = "";
+      if (dragged.current) el.animate([shift(dragged.current), shift(0)], { duration: 220, easing: "ease-out" });
+      dragged.current = 0;
+      return;
+    }
+    const blocked = !TAB_KEYS[TAB_KEYS.indexOf(tab) + (dx < 0 ? 1 : -1)];
+    dragged.current = blocked ? dx * 0.2 : dx;
+    el.style.transform = shift(dragged.current).transform;
+  }
+
   const swipe = useSwipeTabs((step) => {
     const next = TAB_KEYS[TAB_KEYS.indexOf(tab) + step];
-    if (!next) return;
-    open(next);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    // The new section slides in from the side the finger came from.
-    page.current?.animate(
-      [{ transform: `translateX(${step * 32}px)`, opacity: 0.35 }, { transform: "none", opacity: 1 }],
-      { duration: 220, easing: "ease-out" },
-    );
-  });
+    if (!next) return drag(0);
+    const el = page.current;
+    if (!el || reducedMotion()) return open(next);
+    const width = window.innerWidth;
+    // Carry the old section off from under the finger, then bring the next one in behind it.
+    const leave = el.animate([shift(dragged.current), shift(-step * width)], { duration: 140, easing: "ease-in", fill: "forwards" });
+    el.style.transform = "";
+    dragged.current = 0;
+    leave.onfinish = () => {
+      // A section that slides in whole shouldn't also have its cards rising.
+      el.dataset.swiped = "";
+      flushSync(() => open(next));
+      leave.cancel();
+      el.animate([shift(step * width), shift(0)], { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    };
+  }, drag);
 
   return (
     <div className="min-h-screen overflow-x-clip text-[var(--dx-heading)]" {...swipe}>
@@ -187,7 +211,13 @@ export default function MobileApp() {
         style={{ height: "env(safe-area-inset-top)", background: "var(--ui-page)" }}
       />
 
-      <TabBar active={tab} onSelect={open} />
+      <TabBar
+        active={tab}
+        onSelect={(next) => {
+          delete page.current?.dataset.swiped;
+          open(next);
+        }}
+      />
     </div>
   );
 }

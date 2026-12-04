@@ -73,7 +73,7 @@ export default function WeekSheet({ tasks, today, onChanged, onClose }: {
   const heading = (text: string) => <h3 className="mb-2 text-[15px] font-semibold">{text}</h3>;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="My week" className="fixed inset-0 z-50 flex flex-col bg-[var(--ui-page)]">
+    <div role="dialog" aria-modal="true" aria-label="My week" className="dt-sheet fixed inset-0 z-50 flex flex-col bg-[var(--ui-page)]">
       <div className="mx-auto flex w-full max-w-[640px] items-center justify-between px-4 pb-3" style={{ paddingTop: "calc(env(safe-area-inset-top) + 12px)" }}>
         <h2 className="text-[22px] font-bold tracking-[-0.02em]">My week</h2>
         <button type="button" onClick={onClose} className="h-10 text-[15px] font-semibold text-[var(--dx-accent-text)]">Done</button>
@@ -96,11 +96,11 @@ export default function WeekSheet({ tasks, today, onChanged, onClose }: {
               {week.lastWeek > 0 && ` Last week: ${week.lastWeek}.`}
             </p>
             <ul className="mt-4 grid grid-cols-7 gap-2">
-              {week.days.map((d) => (
+              {week.days.map((d, i) => (
                 <li key={d.date} aria-label={`${format(d.date, { weekday: "long" })}: ${d.done} done`} className="flex flex-col items-center gap-1">
                   <span className="text-[12px] tabular-nums text-[var(--ui-secondary)]">{d.done || ""}</span>
                   <span className="flex h-16 w-full items-end overflow-hidden rounded-[6px] bg-[var(--ui-fill)]">
-                    <span className="block w-full rounded-[6px] bg-[#30d158]" style={{ height: `${(d.done / most) * 100}%` }} />
+                    <span className="dt-bar block w-full rounded-[6px] bg-[#30d158]" style={{ height: `${(d.done / most) * 100}%`, animationDelay: `${0.25 + i * 0.1}s` }} />
                   </span>
                   <span className={`text-[11px] ${d.date === today ? "font-bold" : "text-[var(--ui-secondary)]"}`}>{format(d.date, { weekday: "narrow" })}</span>
                 </li>
@@ -108,7 +108,7 @@ export default function WeekSheet({ tasks, today, onChanged, onClose }: {
             </ul>
           </section>
 
-          <section className="ui-card p-4">
+          <section className="ui-card dt-rise p-4" style={{ animationDelay: "0.8s" }}>
             {heading("Streaks")}
             {week.streaks.length === 0 ? (
               <p className="text-[14px] text-[var(--ui-secondary)]">Finish a repeating task twice in a row to start a streak.</p>

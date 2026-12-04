@@ -57,7 +57,7 @@ export default function UpdateSheet({ tasks, today, onClose }: { tasks: Task[]; 
       role="dialog"
       aria-modal="true"
       aria-label="Write my update"
-      className="cal fixed inset-0 z-50 bg-[var(--ui-page)]"
+      className="cal dt-sheet fixed inset-0 z-50 bg-[var(--ui-page)]"
     >
       <div
         className="mx-auto flex h-full w-full max-w-[640px] flex-col gap-3 px-4"

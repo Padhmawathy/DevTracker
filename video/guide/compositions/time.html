@@ -1,0 +1,48 @@
+<template>
+  <style>@font-face{font-family:'Geist';font-weight:400;src:url('assets/fonts/geist-400.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:500;src:url('assets/fonts/geist-500.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:600;src:url('assets/fonts/geist-600.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:700;src:url('assets/fonts/geist-700.woff2') format('woff2')}
+#root{position:absolute;inset:0;overflow:hidden;font-family:'Geist';color:#fff;letter-spacing:-0.01em}
+#root *{margin:0;padding:0;box-sizing:border-box}
+.bg{position:absolute;inset:0}
+.ring{position:absolute;border-radius:50%;border:110px solid rgba(255,255,255,.13)}
+.head{position:absolute;left:96px;right:96px;top:120px;height:270px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.head h1{font-size:84px;line-height:1.08;font-weight:700;letter-spacing:-0.035em}
+.head p{font-size:38px;line-height:1.3;font-weight:500;margin-top:18px;opacity:.92}
+.phone{position:absolute;left:160px;top:430px;width:760px;height:1380px;border-radius:96px;background:#050506;padding:18px;box-shadow:0 40px 70px rgba(0,0,0,.42),inset 0 0 0 3px #4a4a50}
+.screen{position:relative;width:724px;height:1344px;border-radius:80px;overflow:hidden;background:#0c0c0e;color:#fff}
+.island{position:absolute;left:292px;top:22px;width:140px;height:38px;border-radius:20px;background:#000;z-index:5}
+.at{position:absolute}
+.card{position:absolute;left:30px;width:664px;border-radius:36px;background:#1d1d20}
+.title{position:absolute;left:40px;top:100px;font-size:60px;font-weight:700;letter-spacing:-0.03em}
+.sub{font-size:28px;color:#a1a1a8}
+.t{font-size:34px;white-space:nowrap}
+.row{position:absolute;left:0;width:664px;height:100px;display:flex;align-items:center;justify-content:space-between;padding:0 34px;font-size:32px;border-top:1px solid #2e2e33}
+.sw{width:100px;height:60px;border-radius:30px;background:#3a3a40;position:relative}
+.sw i{position:absolute;left:5px;top:5px;width:50px;height:50px;border-radius:25px;background:#fff}
+.circle{position:absolute;width:52px;height:52px;border-radius:50%;border:4px solid #77777f}
+.tabs{position:absolute;left:24px;bottom:26px;width:676px;height:128px;border-radius:64px;background:#1b1b1e;display:flex;align-items:center;justify-content:space-around;font-size:28px;color:#a1a1a8}
+.tabs span{padding:22px 16px;border-radius:44px}
+.tabs .on{font-weight:700}
+.tap{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:rgba(255,255,255,.34);border:4px solid #fff;opacity:0;z-index:9}
+.pill{position:absolute;height:84px;border-radius:42px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:600}
+.note{position:absolute;left:26px;width:672px;height:176px;border-radius:44px;background:#2c2c31;display:flex;align-items:center;gap:28px;padding:0 32px;box-shadow:0 22px 40px rgba(0,0,0,.45)}
+.note b{display:block;font-size:36px;font-weight:600}
+.note span{display:block;font-size:29px;color:#c4c4cb;margin-top:6px}
+.note em{position:absolute;right:34px;top:30px;font-style:normal;font-size:28px;color:#a1a1a8}
+</style>
+  <div id="root" data-composition-id="time" data-width="1080" data-height="1920">
+    <div id="time-wipe" style="position:absolute;inset:0">
+      <div class="bg" style="background:#b25a00"></div>
+      <div class="ring" style="width:1000px;height:1000px;left:-520px;top:200px" data-layout-ignore data-layout-allow-overflow></div>
+      <div class="head" id="time-head" style="color:#fff"><h1 id="time-h1">Turn on Repeat</h1><p id="time-p">Then you only pick a time</p></div><div class="phone" id="time-phone"><div class="screen" data-layout-allow-overflow><div class="island"></div><div class="title">Tasks</div><div class="card" style="top:220px;height:640px"><div class="circle" style="left:34px;top:42px"></div><div class="at t" style="left:112px;top:48px">Drink medicine</div><div class="at" style="left:570px;top:42px;color:#4da3ff"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15L6 16ZM10 20.5a2 2 0 0 0 4 0"/></svg></div><div class="at" style="left:0;top:150px;width:664px;height:200px"><div class="row" style="top:0"><span id="time-date">12/04/2026, 10:00 PM</span><span id="time-only" class="at" style="left:34px;top:30px;opacity:0">10:00 PM</span><span id="time-new" class="at" style="left:34px;top:30px;opacity:0;color:#4da3ff;font-weight:600">9:00 PM</span></div><div class="row" style="top:100px"><span style="color:#a1a1a8">Repeat</span><span style="margin-right:auto;margin-left:40px">Every day</span><span class="sw" id="time-sw"><i id="time-knob"></i></span></div></div><div class="at" style="left:34px;top:404px;font-size:32px;color:#4da3ff">Clear</div><div class="pill" id="time-done" style="left:460px;top:384px;width:170px;background:#0a84ff">Done</div><div class="at sub" id="time-enter" style="left:0;width:664px;top:540px;text-align:center;opacity:0;color:#fff">Then press Enter to add it</div></div><div class="card" id="time-wheel" style="top:900px;height:230px;background:#2c2c31;opacity:0;text-align:center"><div class="sub" style="padding-top:30px">Pick a time</div><div style="font-size:92px;font-weight:600;color:#4da3ff">9:00 PM</div></div><div class="tabs"><span>Today</span><span class="on" style="color:#30d158;background:rgba(48,209,88,.18)">Tasks</span><span>Calendar</span><span>Notes</span><span>More</span></div><div class="tap" id="time-tap1" style="left:614px;top:520px" data-layout-ignore></div><div class="tap" id="time-tap2" style="left:180px;top:420px" data-layout-ignore></div><div class="tap" id="time-tap3" style="left:575px;top:646px" data-layout-ignore></div></div></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#time-wipe",{clipPath:"circle(0px at 700px 930px)"},{clipPath:"circle(2300px at 700px 930px)",duration:0.5,ease:"power2.in",immediateRender:true},0);
+      tl.fromTo("#time-h1",{y:46,opacity:0},{y:0,opacity:1,duration:.5,ease:"power4.out"},.3);tl.fromTo("#time-p",{opacity:0},{opacity:1,duration:.35,ease:"none"},.65);tl.fromTo("#time-tap1",{opacity:0,scale:1.7},{opacity:1,scale:1,duration:.22,ease:"power3.out",immediateRender:false},1.9800000000000002);tl.to("#time-tap1",{opacity:0,scale:1.35,duration:.3,ease:"power2.out"},2.2800000000000002);tl.to("#time-sw",{backgroundColor:"#30d158",duration:.25},2.25);tl.to("#time-knob",{x:40,duration:.3,ease:"back.out(2)"},2.25);tl.to("#time-date",{opacity:0,duration:0.15,ease:"none"},2.5);tl.fromTo("#time-only",{opacity:0},{opacity:1,duration:0.2,ease:"none"},2.65);tl.fromTo("#time-tap2",{opacity:0,scale:1.7},{opacity:1,scale:1,duration:.22,ease:"power3.out",immediateRender:false},3.48);tl.to("#time-tap2",{opacity:0,scale:1.35,duration:.3,ease:"power2.out"},3.7800000000000002);tl.fromTo("#time-wheel",{opacity:0,y:80},{opacity:1,y:0,duration:0.5,ease:"power4.out"},3.85);tl.to("#time-only",{opacity:0,duration:0.15,ease:"none"},4.6);tl.fromTo("#time-new",{opacity:0},{opacity:1,duration:0.2,ease:"none"},4.75);tl.to("#time-wheel",{opacity:0,duration:0.25,ease:"none"},5.3);tl.fromTo("#time-tap3",{opacity:0,scale:1.7},{opacity:1,scale:1,duration:.22,ease:"power3.out",immediateRender:false},5.88);tl.to("#time-tap3",{opacity:0,scale:1.35,duration:.3,ease:"power2.out"},6.18);tl.to("#time-done",{scale:.9,duration:.1,yoyo:true,repeat:1},6.1);tl.fromTo("#time-enter",{opacity:0,y:30},{opacity:1,y:0,duration:0.5,ease:"power4.out"},6.4);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["time"] = tl;
+    })();
+  </script>
+</template>

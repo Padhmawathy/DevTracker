@@ -37,10 +37,8 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   }
 }
 
-async function sync(data: StoreData): Promise<void> {
+async function ensureChannel(): Promise<void> {
   const n = await import("@tauri-apps/plugin-notification");
-  if (!(await permissionGranted())) return;
-
   if (!channelReady) {
     await n.createChannel({
       id: CHANNEL_ID,
@@ -52,6 +50,42 @@ async function sync(data: StoreData): Promise<void> {
     });
     channelReady = true;
   }
+}
+
+/** Whether Android currently lets DevTrack show notifications. */
+export async function remindersAllowed(): Promise<boolean> {
+  try {
+    return await permissionGranted();
+  } catch {
+    return false;
+  }
+}
+
+/** Below the ids the planner owns, so a refresh of reminders never cancels it. */
+const TEST_ID = 999;
+
+/** Schedules a reminder a few seconds from now, the same way real ones are. False if not allowed. */
+export async function sendTestReminder(): Promise<boolean> {
+  if (!(await ensureNotificationPermission())) return false;
+  await ensureChannel();
+  const { Schedule } = await import("@tauri-apps/plugin-notification");
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("plugin:notification|notify", {
+    options: {
+      id: TEST_ID,
+      channelId: CHANNEL_ID,
+      title: "Test reminder",
+      body: "Reminders are working.",
+      schedule: Schedule.at(new Date(Date.now() + 5000), false, true),
+    },
+  });
+  return true;
+}
+
+async function sync(data: StoreData): Promise<void> {
+  const n = await import("@tauri-apps/plugin-notification");
+  if (!(await permissionGranted())) return;
+  await ensureChannel();
 
   // Older notifications of a repeating task only pile up: keep one.
   try {

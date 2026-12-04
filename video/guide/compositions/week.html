@@ -1,0 +1,48 @@
+<template>
+  <style>@font-face{font-family:'Geist';font-weight:400;src:url('assets/fonts/geist-400.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:500;src:url('assets/fonts/geist-500.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:600;src:url('assets/fonts/geist-600.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:700;src:url('assets/fonts/geist-700.woff2') format('woff2')}
+#root{position:absolute;inset:0;overflow:hidden;font-family:'Geist';color:#fff;letter-spacing:-0.01em}
+#root *{margin:0;padding:0;box-sizing:border-box}
+.bg{position:absolute;inset:0}
+.ring{position:absolute;border-radius:50%;border:110px solid rgba(255,255,255,.13)}
+.head{position:absolute;left:96px;right:96px;top:120px;height:270px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.head h1{font-size:84px;line-height:1.08;font-weight:700;letter-spacing:-0.035em}
+.head p{font-size:38px;line-height:1.3;font-weight:500;margin-top:18px;opacity:.92}
+.phone{position:absolute;left:160px;top:430px;width:760px;height:1380px;border-radius:96px;background:#050506;padding:18px;box-shadow:0 40px 70px rgba(0,0,0,.42),inset 0 0 0 3px #4a4a50}
+.screen{position:relative;width:724px;height:1344px;border-radius:80px;overflow:hidden;background:#0c0c0e;color:#fff}
+.island{position:absolute;left:292px;top:22px;width:140px;height:38px;border-radius:20px;background:#000;z-index:5}
+.at{position:absolute}
+.card{position:absolute;left:30px;width:664px;border-radius:36px;background:#1d1d20}
+.title{position:absolute;left:40px;top:100px;font-size:60px;font-weight:700;letter-spacing:-0.03em}
+.sub{font-size:28px;color:#a1a1a8}
+.t{font-size:34px;white-space:nowrap}
+.row{position:absolute;left:0;width:664px;height:100px;display:flex;align-items:center;justify-content:space-between;padding:0 34px;font-size:32px;border-top:1px solid #2e2e33}
+.sw{width:100px;height:60px;border-radius:30px;background:#3a3a40;position:relative}
+.sw i{position:absolute;left:5px;top:5px;width:50px;height:50px;border-radius:25px;background:#fff}
+.circle{position:absolute;width:52px;height:52px;border-radius:50%;border:4px solid #77777f}
+.tabs{position:absolute;left:24px;bottom:26px;width:676px;height:128px;border-radius:64px;background:#1b1b1e;display:flex;align-items:center;justify-content:space-around;font-size:28px;color:#a1a1a8}
+.tabs span{padding:22px 16px;border-radius:44px}
+.tabs .on{font-weight:700}
+.tap{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:rgba(255,255,255,.34);border:4px solid #fff;opacity:0;z-index:9}
+.pill{position:absolute;height:84px;border-radius:42px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:600}
+.note{position:absolute;left:26px;width:672px;height:176px;border-radius:44px;background:#2c2c31;display:flex;align-items:center;gap:28px;padding:0 32px;box-shadow:0 22px 40px rgba(0,0,0,.45)}
+.note b{display:block;font-size:36px;font-weight:600}
+.note span{display:block;font-size:29px;color:#c4c4cb;margin-top:6px}
+.note em{position:absolute;right:34px;top:30px;font-style:normal;font-size:28px;color:#a1a1a8}
+</style>
+  <div id="root" data-composition-id="week" data-width="1080" data-height="1920">
+    <div id="week-wipe" style="position:absolute;inset:0">
+      <div class="bg" style="background:#12763a"></div>
+      <div class="ring" style="width:1200px;height:1200px;left:-300px;top:1250px" data-layout-ignore data-layout-allow-overflow></div>
+      <div class="head" id="week-head" style="color:#fff"><h1 id="week-h1">See your streak</h1><p id="week-p">A few days later, open My week</p></div><div class="phone" id="week-phone"><div class="screen" data-layout-allow-overflow><div class="island"></div><div class="title">My week</div><div class="at" style="right:40px;top:118px;font-size:32px;color:#4da3ff;font-weight:600">Done</div><div class="card" style="top:220px;height:520px"><div class="at" style="left:34px;top:34px;font-size:44px;font-weight:700">You got 3 things done</div><div class="at sub" style="left:34px;top:104px">Keep it going.</div><div class="at" style="left:34px;top:190px;width:62px;height:250px;border-radius:16px;background:#2e2e33;overflow:hidden"></div><div class="at sub" style="left:34px;width:62px;top:454px;text-align:center">S</div><div class="at" style="left:120px;top:190px;width:62px;height:250px;border-radius:16px;background:#2e2e33;overflow:hidden"><div class="at week-bar" style="left:0;bottom:0;width:62px;height:250px;border-radius:16px;background:#30d158"></div></div><div class="at sub" style="left:120px;width:62px;top:454px;text-align:center">M</div><div class="at" style="left:206px;top:190px;width:62px;height:250px;border-radius:16px;background:#2e2e33;overflow:hidden"><div class="at week-bar" style="left:0;bottom:0;width:62px;height:250px;border-radius:16px;background:#30d158"></div></div><div class="at sub" style="left:206px;width:62px;top:454px;text-align:center">T</div><div class="at" style="left:292px;top:190px;width:62px;height:250px;border-radius:16px;background:#2e2e33;overflow:hidden"><div class="at week-bar" style="left:0;bottom:0;width:62px;height:250px;border-radius:16px;background:#30d158"></div></div><div class="at sub" style="left:292px;width:62px;top:454px;text-align:center">W</div><div class="at" style="left:378px;top:190px;width:62px;height:250px;border-radius:16px;background:#2e2e33;overflow:hidden"></div><div class="at sub" style="left:378px;width:62px;top:454px;text-align:center">T</div><div class="at" style="left:464px;top:190px;width:62px;height:250px;border-radius:16px;background:#2e2e33;overflow:hidden"></div><div class="at sub" style="left:464px;width:62px;top:454px;text-align:center">F</div><div class="at" style="left:550px;top:190px;width:62px;height:250px;border-radius:16px;background:#2e2e33;overflow:hidden"></div><div class="at sub" style="left:550px;width:62px;top:454px;text-align:center">S</div></div><div class="card" id="week-streak" style="top:774px;height:200px;opacity:0"><div class="at" style="left:34px;top:30px;font-size:34px;font-weight:600">Streaks</div><div class="at t" style="left:34px;top:104px">&#128293; Drink medicine</div><div class="at sub" style="left:34px;top:152px">3 days in a row</div></div><div class="at sub" style="left:0;width:724px;top:1040px;text-align:center">Sample data</div></div></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#week-wipe",{clipPath:"circle(0px at 540px 1400px)"},{clipPath:"circle(2300px at 540px 1400px)",duration:0.5,ease:"power2.in",immediateRender:true},0);
+      tl.fromTo("#week-h1",{y:46,opacity:0},{y:0,opacity:1,duration:.5,ease:"power4.out"},.3);tl.fromTo("#week-p",{opacity:0},{opacity:1,duration:.35,ease:"none"},.65);tl.fromTo(".week-bar",{scaleY:0,transformOrigin:"bottom"},{scaleY:1,duration:.55,stagger:.45,ease:"back.out(1.6)",immediateRender:true},.9);tl.fromTo("#week-streak",{opacity:0,y:90},{opacity:1,y:0,duration:0.6,ease:"power4.out"},2.8);tl.to("#week-streak",{scale:1.05,duration:.25,yoyo:true,repeat:1},4.3);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["week"] = tl;
+    })();
+  </script>
+</template>

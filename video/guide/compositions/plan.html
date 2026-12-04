@@ -1,0 +1,48 @@
+<template>
+  <style>@font-face{font-family:'Geist';font-weight:400;src:url('assets/fonts/geist-400.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:500;src:url('assets/fonts/geist-500.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:600;src:url('assets/fonts/geist-600.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:700;src:url('assets/fonts/geist-700.woff2') format('woff2')}
+#root{position:absolute;inset:0;overflow:hidden;font-family:'Geist';color:#fff;letter-spacing:-0.01em}
+#root *{margin:0;padding:0;box-sizing:border-box}
+.bg{position:absolute;inset:0}
+.ring{position:absolute;border-radius:50%;border:110px solid rgba(255,255,255,.13)}
+.head{position:absolute;left:96px;right:96px;top:120px;height:270px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.head h1{font-size:84px;line-height:1.08;font-weight:700;letter-spacing:-0.035em}
+.head p{font-size:38px;line-height:1.3;font-weight:500;margin-top:18px;opacity:.92}
+.phone{position:absolute;left:160px;top:430px;width:760px;height:1380px;border-radius:96px;background:#050506;padding:18px;box-shadow:0 40px 70px rgba(0,0,0,.42),inset 0 0 0 3px #4a4a50}
+.screen{position:relative;width:724px;height:1344px;border-radius:80px;overflow:hidden;background:#0c0c0e;color:#fff}
+.island{position:absolute;left:292px;top:22px;width:140px;height:38px;border-radius:20px;background:#000;z-index:5}
+.at{position:absolute}
+.card{position:absolute;left:30px;width:664px;border-radius:36px;background:#1d1d20}
+.title{position:absolute;left:40px;top:100px;font-size:60px;font-weight:700;letter-spacing:-0.03em}
+.sub{font-size:28px;color:#a1a1a8}
+.t{font-size:34px;white-space:nowrap}
+.row{position:absolute;left:0;width:664px;height:100px;display:flex;align-items:center;justify-content:space-between;padding:0 34px;font-size:32px;border-top:1px solid #2e2e33}
+.sw{width:100px;height:60px;border-radius:30px;background:#3a3a40;position:relative}
+.sw i{position:absolute;left:5px;top:5px;width:50px;height:50px;border-radius:25px;background:#fff}
+.circle{position:absolute;width:52px;height:52px;border-radius:50%;border:4px solid #77777f}
+.tabs{position:absolute;left:24px;bottom:26px;width:676px;height:128px;border-radius:64px;background:#1b1b1e;display:flex;align-items:center;justify-content:space-around;font-size:28px;color:#a1a1a8}
+.tabs span{padding:22px 16px;border-radius:44px}
+.tabs .on{font-weight:700}
+.tap{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:rgba(255,255,255,.34);border:4px solid #fff;opacity:0;z-index:9}
+.pill{position:absolute;height:84px;border-radius:42px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:600}
+.note{position:absolute;left:26px;width:672px;height:176px;border-radius:44px;background:#2c2c31;display:flex;align-items:center;gap:28px;padding:0 32px;box-shadow:0 22px 40px rgba(0,0,0,.45)}
+.note b{display:block;font-size:36px;font-weight:600}
+.note span{display:block;font-size:29px;color:#c4c4cb;margin-top:6px}
+.note em{position:absolute;right:34px;top:30px;font-style:normal;font-size:28px;color:#a1a1a8}
+</style>
+  <div id="root" data-composition-id="plan" data-width="1080" data-height="1920">
+    <div id="plan-wipe" style="position:absolute;inset:0">
+      <div class="bg" style="background:#b25a00"></div>
+      <div class="ring" style="width:900px;height:900px;left:540px;top:120px" data-layout-ignore data-layout-allow-overflow></div>
+      <div class="head" id="plan-head" style="color:#fff"><h1 id="plan-h1">Plans and ideas</h1><p id="plan-p">Events in Calendar, lists in Notes</p></div><div class="phone" id="plan-phone"><div class="screen" data-layout-allow-overflow><div class="island"></div><div class="title">Calendar</div><div class="card" style="top:220px;height:520px"><div class="at" style="left:34px;top:30px;font-size:36px;font-weight:600">December 2026</div><div class="at sub" style="left:30px;width:70px;top:92px;text-align:center">S</div><div class="at sub" style="left:118px;width:70px;top:92px;text-align:center">M</div><div class="at sub" style="left:206px;width:70px;top:92px;text-align:center">T</div><div class="at sub" style="left:294px;width:70px;top:92px;text-align:center">W</div><div class="at sub" style="left:382px;width:70px;top:92px;text-align:center">T</div><div class="at sub" style="left:470px;width:70px;top:92px;text-align:center">F</div><div class="at sub" style="left:558px;width:70px;top:92px;text-align:center">S</div><div class="at" style="left:206px;top:140px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">1</div><div class="at" style="left:294px;top:140px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">2</div><div class="at" style="left:382px;top:140px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">3</div><div class="at" style="left:470px;top:140px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">4</div><div class="at" style="left:558px;top:140px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">5</div><div class="at" style="left:30px;top:220px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">6</div><div class="at" style="left:118px;top:220px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">7</div><div class="at" style="left:206px;top:220px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;background:#ff453a;font-weight:700">8</div><div class="at" style="left:294px;top:220px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">9</div><div class="at" style="left:382px;top:220px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">10</div><div class="at" style="left:470px;top:220px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">11</div><div class="at" style="left:558px;top:220px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">12</div><div class="at" style="left:30px;top:300px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">13</div><div class="at" style="left:118px;top:300px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">14</div><div class="at" style="left:206px;top:300px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">15</div><div class="at" style="left:294px;top:300px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">16</div><div class="at" style="left:382px;top:300px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">17</div><div class="at" style="left:470px;top:300px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">18</div><div class="at" style="left:558px;top:300px;width:70px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:center;font-size:30px;">19</div><div class="at" id="plan-event" style="left:30px;top:396px;width:604px;height:104px;border-radius:22px;background:#2c2c31;opacity:0"><div class="at" style="left:22px;top:20px;width:9px;height:64px;border-radius:5px;background:#0a84ff"></div><div class="at t" style="left:52px;top:14px;font-size:32px">Doctor visit</div><div class="at sub" style="left:52px;top:58px">8 Dec, 5:00 PM</div></div></div><div class="card" id="plan-note" style="top:780px;height:220px;opacity:0;background:#3a3214"><div class="at" style="left:34px;top:30px;font-size:34px;font-weight:600">Shopping list</div><div class="at" style="left:34px;top:94px;font-size:30px;line-height:1.5;color:#f0e6bd">Milk, fruit, notebook</div><div class="at sub" style="left:34px;top:160px;color:#c9bd8c">Notes</div></div><div class="tabs"><span>Today</span><span>Tasks</span><span class="on" style="color:#ff6961;background:rgba(255,69,58,.18)">Calendar</span><span>Notes</span><span>More</span></div><div class="tap" id="plan-tap1" style="left:241px;top:475px" data-layout-ignore></div></div></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#plan-wipe",{clipPath:"circle(0px at 326px 910px)"},{clipPath:"circle(2300px at 326px 910px)",duration:0.5,ease:"power2.in",immediateRender:true},0);
+      tl.fromTo("#plan-h1",{y:46,opacity:0},{y:0,opacity:1,duration:.5,ease:"power4.out"},.3);tl.fromTo("#plan-p",{opacity:0},{opacity:1,duration:.35,ease:"none"},.65);tl.fromTo("#plan-tap1",{opacity:0,scale:1.7},{opacity:1,scale:1,duration:.22,ease:"power3.out",immediateRender:false},1.08);tl.to("#plan-tap1",{opacity:0,scale:1.35,duration:.3,ease:"power2.out"},1.3800000000000001);tl.fromTo("#plan-event",{opacity:0,y:40},{opacity:1,y:0,duration:0.5,ease:"power4.out"},1.5);tl.fromTo("#plan-note",{opacity:0,y:100},{opacity:1,y:0,duration:0.6,ease:"power4.out"},3.0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["plan"] = tl;
+    })();
+  </script>
+</template>
