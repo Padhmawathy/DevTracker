@@ -42,6 +42,52 @@ body {
   background: var(--ui-page);
   color: var(--dx-heading);
   letter-spacing: -0.01em;
+  /* Equal-width digits: times and durations line up and don't jiggle. */
+  font-variant-numeric: tabular-nums;
+  /* No rubber-band bounce or pull effects past the page edges. */
+  overscroll-behavior: none;
+}
+
+/* Ambient backdrop: a warm glow plus film grain, fixed behind every page. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+body::before {
+  background:
+    radial-gradient(60vmax 50vmax at 8% -8%, var(--ui-glow-a), transparent 65%),
+    radial-gradient(55vmax 45vmax at 105% 12%, var(--ui-glow-b), transparent 65%),
+    radial-gradient(50vmax 40vmax at 55% 115%, var(--ui-glow-c), transparent 65%);
+}
+body::after {
+  opacity: calc(var(--ui-grain) * 0.5);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Tasks keeps colour: blue links, reminders and selection (the rest of the app is neutral). */
+.tasks-colors {
+  --dx-accent: #0a84ff;
+  --dx-accent-hover: #409cff;
+  --dx-accent-text: #4da3ff;
+  --dx-accent-contrast: #ffffff;
+  --dx-accent-soft: rgba(10, 132, 255, 0.2);
+  --dx-selected: rgba(10, 132, 255, 0.2);
+}
+:root[data-theme="light"] .tasks-colors {
+  --dx-accent: #0071e3;
+  --dx-accent-hover: #0077ed;
+  --dx-accent-text: #0066cc;
+  --dx-accent-soft: rgba(0, 113, 227, 0.12);
+  --dx-selected: rgba(0, 113, 227, 0.1);
+}
+
+/* macOS: the top bar is the title bar; leave room for the window buttons. */
+:root[data-platform="macos"] .dt-titlebar {
+  padding-left: 76px;
 }
 
 ::selection {
@@ -64,9 +110,9 @@ body {
 @layer components {
 
 .ui-card {
-  background: var(--dx-surface);
-  border-radius: 16px;
-  box-shadow: var(--ui-shadow);
+  background: var(--ui-glass);
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 0.5px var(--ui-glass-edge), var(--ui-glass-shadow);
 }
 
 .ui-input {
@@ -121,11 +167,12 @@ select option {
   background: var(--ui-fill-strong);
 }
 .ui-btn-primary {
-  background: var(--dx-accent);
-  color: var(--dx-accent-contrast);
+  background: var(--ui-primary-bg);
+  color: var(--ui-primary-fg);
+  font-weight: 600;
 }
 .ui-btn-primary:hover {
-  background: var(--dx-accent-hover);
+  background: var(--ui-primary-hover);
 }
 .ui-btn:disabled,
 .ui-btn-primary:disabled {

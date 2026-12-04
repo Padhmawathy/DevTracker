@@ -1,0 +1,48 @@
+<template>
+  <style>@font-face{font-family:'Geist';font-weight:400;src:url('assets/fonts/geist-400.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:500;src:url('assets/fonts/geist-500.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:600;src:url('assets/fonts/geist-600.woff2') format('woff2')}@font-face{font-family:'Geist';font-weight:700;src:url('assets/fonts/geist-700.woff2') format('woff2')}
+#root{position:absolute;inset:0;overflow:hidden;font-family:'Geist';color:#fff;letter-spacing:-0.01em}
+#root *{margin:0;padding:0;box-sizing:border-box}
+.bg{position:absolute;inset:0}
+.ring{position:absolute;border-radius:50%;border:110px solid rgba(255,255,255,.13)}
+.head{position:absolute;left:96px;right:96px;top:120px;height:270px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.head h1{font-size:84px;line-height:1.08;font-weight:700;letter-spacing:-0.035em}
+.head p{font-size:38px;line-height:1.3;font-weight:500;margin-top:18px;opacity:.92}
+.phone{position:absolute;left:160px;top:430px;width:760px;height:1380px;border-radius:96px;background:#050506;padding:18px;box-shadow:0 40px 70px rgba(0,0,0,.42),inset 0 0 0 3px #4a4a50}
+.screen{position:relative;width:724px;height:1344px;border-radius:80px;overflow:hidden;background:#0c0c0e;color:#fff}
+.island{position:absolute;left:292px;top:22px;width:140px;height:38px;border-radius:20px;background:#000;z-index:5}
+.at{position:absolute}
+.card{position:absolute;left:30px;width:664px;border-radius:36px;background:#1d1d20}
+.title{position:absolute;left:40px;top:100px;font-size:60px;font-weight:700;letter-spacing:-0.03em}
+.sub{font-size:28px;color:#a1a1a8}
+.t{font-size:34px;white-space:nowrap}
+.row{position:absolute;left:0;width:664px;height:100px;display:flex;align-items:center;justify-content:space-between;padding:0 34px;font-size:32px;border-top:1px solid #2e2e33}
+.sw{width:100px;height:60px;border-radius:30px;background:#3a3a40;position:relative}
+.sw i{position:absolute;left:5px;top:5px;width:50px;height:50px;border-radius:25px;background:#fff}
+.circle{position:absolute;width:52px;height:52px;border-radius:50%;border:4px solid #77777f}
+.tabs{position:absolute;left:24px;bottom:26px;width:676px;height:128px;border-radius:64px;background:#1b1b1e;display:flex;align-items:center;justify-content:space-around;font-size:28px;color:#a1a1a8}
+.tabs span{padding:22px 16px;border-radius:44px}
+.tabs .on{font-weight:700}
+.tap{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:rgba(255,255,255,.34);border:4px solid #fff;opacity:0;z-index:9}
+.pill{position:absolute;height:84px;border-radius:42px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:600}
+.note{position:absolute;left:26px;width:672px;height:176px;border-radius:44px;background:#2c2c31;display:flex;align-items:center;gap:28px;padding:0 32px;box-shadow:0 22px 40px rgba(0,0,0,.45)}
+.note b{display:block;font-size:36px;font-weight:600}
+.note span{display:block;font-size:29px;color:#c4c4cb;margin-top:6px}
+.note em{position:absolute;right:34px;top:30px;font-style:normal;font-size:28px;color:#a1a1a8}
+</style>
+  <div id="root" data-composition-id="tick" data-width="1080" data-height="1920">
+    <div id="tick-wipe" style="position:absolute;inset:0">
+      <div class="bg" style="background:#0a5bd0"></div>
+      <div class="ring" style="width:880px;height:880px;left:520px;top:1180px" data-layout-ignore data-layout-allow-overflow></div>
+      <div class="head" id="tick-head" style="color:#fff"><h1 id="tick-h1">Done? Tick it</h1><p id="tick-p">It comes back tomorrow</p></div><div class="phone" id="tick-phone"><div class="screen" data-layout-allow-overflow><div class="island"></div><div class="at sub" style="left:40px;top:96px">Friday, 4 December</div><div class="title" style="top:136px;font-size:56px">Good evening</div><div class="card" style="top:240px;height:170px"><svg class="at" style="left:30px;top:25px" width="120" height="120" viewBox="0 0 68 68"><circle cx="34" cy="34" r="26" fill="none" stroke="#35353b" stroke-width="8"/><circle id="tick-ring" cx="34" cy="34" r="26" fill="none" stroke="#30d158" stroke-width="8" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4" transform="rotate(-90 34 34)"/></svg><div class="at" id="tick-c0" style="left:184px;top:48px"><div class="t" style="font-weight:600">0 of 1 done</div><div class="sub">1 to go</div></div><div class="at" id="tick-c1" style="left:184px;top:48px;opacity:0"><div class="t" style="font-weight:600">1 of 1 done</div><div class="sub">All done for today</div></div></div><div class="card" style="top:440px;height:260px"><div class="at" style="left:34px;top:30px;font-size:34px;font-weight:600">Due today</div><div class="circle" id="tick-circle" style="left:34px;top:128px"></div><svg class="at" id="tick-mark" style="left:42px;top:136px;opacity:0" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg><div class="at t" id="tick-name" style="left:112px;top:134px">Drink medicine</div></div><div class="card" id="tick-next" style="top:740px;height:190px;opacity:0;background:#16301f"><div class="at sub" style="left:34px;top:30px;color:#8ee6a6">Next one is ready</div><div class="at t" style="left:34px;top:86px">Drink medicine</div><div class="at sub" style="left:34px;top:134px">Tomorrow, 9:00 PM</div></div><div class="tabs"><span class="on" style="color:#4da3ff;background:rgba(10,132,255,.2)">Today</span><span>Tasks</span><span>Calendar</span><span>Notes</span><span>More</span></div><div class="tap" id="tick-tap1" style="left:90px;top:594px" data-layout-ignore></div></div></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#tick-wipe",{clipPath:"circle(0px at 505px 1096px)"},{clipPath:"circle(2300px at 505px 1096px)",duration:0.5,ease:"power2.in",immediateRender:true},0);
+      tl.fromTo("#tick-h1",{y:46,opacity:0},{y:0,opacity:1,duration:.5,ease:"power4.out"},.3);tl.fromTo("#tick-p",{opacity:0},{opacity:1,duration:.35,ease:"none"},.65);tl.fromTo("#tick-tap1",{opacity:0,scale:1.7},{opacity:1,scale:1,duration:.22,ease:"power3.out",immediateRender:false},1.58);tl.to("#tick-tap1",{opacity:0,scale:1.35,duration:.3,ease:"power2.out"},1.8800000000000001);tl.to("#tick-circle",{backgroundColor:"#30d158",borderColor:"#30d158",duration:.2},1.85);tl.fromTo("#tick-mark",{opacity:0},{opacity:1,duration:0.12,ease:"none"},1.95);tl.to("#tick-ring",{strokeDashoffset:0,duration:.9,ease:"power3.inOut"},2.0);tl.to("#tick-c0",{opacity:0,duration:0.15,ease:"none"},2.3);tl.fromTo("#tick-c1",{opacity:0},{opacity:1,duration:0.2,ease:"none"},2.45);tl.to("#tick-name",{color:"#77777f",textDecoration:"line-through",duration:.2},2.1);tl.fromTo("#tick-next",{opacity:0,y:90},{opacity:1,y:0,duration:0.6,ease:"power4.out"},3.5);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["tick"] = tl;
+    })();
+  </script>
+</template>

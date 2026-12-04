@@ -13,9 +13,9 @@
 }
 
 .cal-card {
-  background: var(--dx-surface);
-  border-radius: var(--cal-radius);
-  box-shadow: var(--ui-shadow);
+  background: var(--ui-glass);
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 0.5px var(--ui-glass-edge), var(--ui-glass-shadow);
 }
 
 .cal-title {
@@ -64,10 +64,11 @@
 .cal-pill:disabled { opacity: 0.4; }
 
 .cal-pill-primary {
-  background: var(--dx-accent);
-  color: var(--dx-accent-contrast);
+  background: var(--ui-primary-bg);
+  color: var(--ui-primary-fg);
+  font-weight: 600;
 }
-.cal-pill-primary:hover { background: var(--dx-accent-hover); }
+.cal-pill-primary:hover { background: var(--ui-primary-hover); }
 
 .cal-icon-btn {
   display: inline-flex;
@@ -151,8 +152,14 @@
    Declared after .cal-group so it overrides its overflow: hidden. */
 .cal-scroll {
   overflow-y: auto;
-  overscroll-behavior: contain;
   scrollbar-gutter: stable;
+}
+/* Only where panels have a fixed height. On the phone the page itself scrolls,
+   and "contain" on a list that has nothing to scroll swallows the swipe. */
+@media (min-width: 1024px) {
+  .cal-scroll {
+    overscroll-behavior: contain;
+  }
 }
 
 .cal-row {

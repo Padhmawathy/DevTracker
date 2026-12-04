@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "DevTrack",
-  "version": "0.1.8",
+  "version": "0.1.10",
   "identifier": "com.devtrack.desktop",
   "build": {
     "frontendDist": "../dist",
@@ -45,6 +45,11 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-",
+      "hardenedRuntime": false
+    }
   }
 }

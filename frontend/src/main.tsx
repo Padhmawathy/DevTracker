@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import { initializeTheme } from "./theme";
 import App from "./App.tsx";
+import MobileApp from "./MobileApp";
+import { IS_MACOS, IS_MOBILE } from "./lib/platform";
 import AppIcon from "./components/AppIcon";
 import {
   getTrackerSettings,
@@ -10,8 +12,12 @@ import {
   type TrackerSettings,
 } from "./services/api";
 import "./page-theme.css";
+import "./mobile.css";
 // Apply the saved appearance before rendering the interface.
 initializeTheme();
+// Lets CSS adapt to the platform, e.g. room for the macOS window buttons.
+if (IS_MACOS && !IS_MOBILE) document.documentElement.dataset.platform = "macos";
+if (IS_MOBILE) document.documentElement.dataset.platform = "phone";
 const DISMISSED_KEY = "devtrack.consent-declined.v1";
 
 type Screen = "loading" | "welcome" | "app" | "error";
@@ -41,7 +47,9 @@ function DevTrackStartup() {
         );
       } catch {
         if (cancelled) return;
-        if (attempt < 8) {
+        // Allow ~45 s: on macOS the first launch unpacks the backend and
+        // Gatekeeper scans it, which can take well over ten seconds.
+        if (attempt < 45) {
           retry = setTimeout(() => setAttempt((value) => value + 1), 1000);
         } else {
           setMessage("DevTrack could not connect to its local backend.");
@@ -152,6 +160,6 @@ function DevTrackStartup() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <DevTrackStartup />
+    {IS_MOBILE ? <MobileApp /> : <DevTrackStartup />}
   </StrictMode>
 );

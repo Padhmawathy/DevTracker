@@ -11,9 +11,11 @@ import uvicorn
 
 from devtrack.api.main import app
 from devtrack.collector.tracker import ActivityTracker
+from devtrack.config.paths import get_log_directory
+from devtrack.reminders.task_reminders import TaskReminderLoop
 
 def configure_backend_logging():
-    log_dir = Path(os.environ["LOCALAPPDATA"]) / "DevTrack" / "logs"
+    log_dir = get_log_directory()
     log_dir.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger()
     if not any(
@@ -50,6 +52,7 @@ def run_backend(
     tracker=None,
     server=None,
     managed = False,
+    task_reminders=None,
 ):
     """Run the API and activity collector together."""
 
@@ -130,6 +133,13 @@ def run_backend(
         daemon=True,
     )
     watchdog_thread.start()
+    if task_reminders is not None:
+        threading.Thread(
+            target=task_reminders.run,
+            args=(collector_shutdown,),
+            name="DevTrackTaskReminders",
+            daemon=True,
+        ).start()
     if managed:
         shutdown_thread = threading.Thread(
             target=listen_for_shutdown,
@@ -177,10 +187,13 @@ def main():
 
     if managed:
         # The installed app always talks to the backend on 8000.
-        run_backend(managed=True)
+        run_backend(managed=True, task_reminders=TaskReminderLoop())
     else:
         # DEVTRACK_PORT lets a dev backend run beside the installed app.
-        run_backend(port=int(os.environ.get("DEVTRACK_PORT", "8000")))
+        run_backend(
+            port=int(os.environ.get("DEVTRACK_PORT", "8000")),
+            task_reminders=TaskReminderLoop(),
+        )
 
 
 
