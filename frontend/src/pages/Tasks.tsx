@@ -483,7 +483,7 @@ export default function Tasks() {
 
       <div
         className={[
-          "grid gap-6 lg:min-h-0 lg:flex-1",
+          "grid grid-cols-[minmax(0,1fr)] gap-6 lg:min-h-0 lg:flex-1",
           detailsOpen
             ? "lg:grid-cols-[200px_minmax(0,1fr)_320px]"
             : "lg:grid-cols-[200px_minmax(0,1fr)]",

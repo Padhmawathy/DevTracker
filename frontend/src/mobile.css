@@ -44,12 +44,24 @@
   color: var(--ui-secondary);
 }
 .dt-time input {
+  /* Android gives a time field this large a width wider than the screen. */
+  width: 100%;
+  min-width: 0;
   background: transparent;
   text-align: center;
   font-size: 40px;
   font-weight: 600;
   color: #4da3ff;
   outline: none;
+}
+
+.dt-time input::-webkit-datetime-edit {
+  display: flex;
+  justify-content: center;
+}
+
+.dt-time input::-webkit-date-and-time-value {
+  text-align: center;
 }
 
 @keyframes dt-rise {
