@@ -10,6 +10,7 @@ import CheckIns from "./pages/CheckIns";
 import Calendar from "./pages/Calendar";
 import Tasks from "./pages/Tasks";
 import Reports from "./pages/Reports";
+import DesktopNotes from "./pages/DesktopNotes";
 import Settings from "./pages/Settings";
 import { apiFetch, submitReminderAction, getDeveloperProfile, getTasks, type DeveloperProfile, type Task } from "./services/api";
 import { listen } from "@tauri-apps/api/event";
@@ -28,6 +29,7 @@ const PAGE_TITLES: Record<Page, string> = {
   activity: "Activity",
   checkins: "Check-ins",
   calendar: "Calendar",
+  notes: "Notes",
   reports: "Reports",
   settings: "Settings",
 };
@@ -300,6 +302,7 @@ function getPageFromUrl(): Page {
     "activity",
     "checkins",
     "calendar",
+    "notes",
     "reports",
     "settings",
   ];
@@ -318,7 +321,7 @@ export default function App() {
   const [activePage, setActivePage] = useState<Page>(getPageFromUrl());
 
   const pageTitle = PAGE_TITLES[activePage];
-  const fitsWindow = activePage === "calendar" || activePage === "tasks" || activePage === "checkins";
+  const fitsWindow = activePage === "calendar" || activePage === "tasks" || activePage === "checkins" || activePage === "notes";
 
   function navigate(page: Page) {
     setActivePage(page);
@@ -392,6 +395,8 @@ export default function App() {
         return <Calendar />;
       case "tasks":
         return <Tasks />;
+      case "notes":
+        return <DesktopNotes />;
       case "reports":
         return <Reports />;
       case "settings":
@@ -456,8 +461,8 @@ export default function App() {
                 : "pb-16 sm:pt-10",
             ].join(" ")}
           >
-            {/* Overview draws its own greeting header. */}
-            {activePage !== "overview" && (
+            {/* Overview draws its own greeting header; Notes is all page. */}
+            {activePage !== "overview" && activePage !== "notes" && (
               <h1
                 className={[
                   "shrink-0 text-[30px] font-bold leading-tight tracking-[-0.03em] sm:text-[34px]",

@@ -27,7 +27,7 @@ function tint(key: NoteColor): string | undefined {
   return c ? `color-mix(in srgb, ${c} 13%, var(--dx-surface))` : undefined;
 }
 
-function heading(note: Pick<Note, "title" | "body">): string {
+export function heading(note: Pick<Note, "title" | "body">): string {
   return note.title.trim() || note.body.trim().split("\n")[0] || "New note";
 }
 
@@ -36,7 +36,7 @@ function preview(note: Note): string {
   return (note.title.trim() ? lines : lines.slice(1)).join(" ") || "No additional text";
 }
 
-function when(iso: string): string {
+export function when(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   if (iso.slice(0, 10) === todayIso()) {
@@ -45,11 +45,20 @@ function when(iso: string): string {
   return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(d);
 }
 
-type Draft = NotePayload & { id: number | null };
+export type Draft = NotePayload & { id: number | null };
 
-const EMPTY: Draft = { id: null, title: "", body: "", pinned: false, color: "none" };
+export const EMPTY: Draft = { id: null, title: "", body: "", pinned: false, color: "none" };
 
-function Editor({ initial, onClose }: { initial: Draft; onClose: () => void }) {
+interface EditorProps {
+  initial: Draft;
+  onClose: () => void;
+  /** Shown beside the list on desktop: fills its panel and has no Back button. */
+  pane?: boolean;
+  /** Called after each save, with the note's id. */
+  onSaved?: (id: number) => void;
+}
+
+export function Editor({ initial, onClose, pane = false, onSaved }: EditorProps) {
   const [draft, setDraft] = useState<Draft>(initial);
   const [status, setStatus] = useState<"" | "saving" | "saved">("");
   const [error, setError] = useState("");
@@ -58,6 +67,9 @@ function Editor({ initial, onClose }: { initial: Draft; onClose: () => void }) {
   const idRef = useRef<number | null>(initial.id);
   const pending = useRef<Promise<void>>(Promise.resolve());
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const latest = useRef(draft);
+  const deleted = useRef(false);
+  latest.current = draft;
 
   // Saves are chained so a note is never created twice.
   function save(next: Draft): Promise<void> {
@@ -76,6 +88,7 @@ function Editor({ initial, onClose }: { initial: Draft; onClose: () => void }) {
         savedRef.current = JSON.stringify({ ...next, id: idRef.current });
         setStatus("saved");
         setError("");
+        onSaved?.(idRef.current!);
       } catch (err) {
         setStatus("");
         setError((err as Error).message);
@@ -90,10 +103,18 @@ function Editor({ initial, onClose }: { initial: Draft; onClose: () => void }) {
     return () => clearTimeout(timer);
   }, [draft]);
 
-  // Grow the text area with its content.
+  // Opening another note or page must not lose the last keystrokes.
+  useEffect(
+    () => () => {
+      if (!deleted.current) void save(latest.current);
+    },
+    []
+  );
+
+  // On the phone the text area grows with its content; the desktop panel scrolls.
   useEffect(() => {
     const el = bodyRef.current;
-    if (!el) return;
+    if (!el || pane) return;
     el.style.height = "auto";
     el.style.height = `${Math.max(240, el.scrollHeight)}px`;
   }, [draft.body]);
@@ -108,17 +129,74 @@ function Editor({ initial, onClose }: { initial: Draft; onClose: () => void }) {
       setConfirmDelete(true);
       return;
     }
+    deleted.current = true;
     await pending.current;
     try {
       if (idRef.current !== null) await deleteNote(idRef.current);
       onClose();
     } catch (err) {
+      deleted.current = false;
       setError((err as Error).message);
     }
   }
 
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
-  useBackClose(true, () => void done());
+  useBackClose(!pane, () => void done());
+
+  if (pane) {
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="flex h-12 shrink-0 items-center gap-1 px-5">
+          <span className="ml-auto px-2 text-[12px] text-[var(--ui-tertiary)]" aria-live="polite">
+            {status === "saving" ? "Saving…" : status === "saved" ? "Saved" : ""}
+          </span>
+          <button
+            type="button"
+            onClick={() => set({ pinned: !draft.pinned })}
+            aria-pressed={draft.pinned}
+            aria-label={draft.pinned ? "Unpin note" : "Pin note"}
+            title={draft.pinned ? "Unpin" : "Pin"}
+            className={`flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--ui-fill)] ${draft.pinned ? "text-[#ff9f0a]" : "text-[var(--ui-tertiary)]"}`}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill={draft.pinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 4 3v2h-5l-1 7-1-7H6v-2l4-3-1-6Z" /></svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => void remove()}
+            onBlur={() => setConfirmDelete(false)}
+            aria-label="Delete note"
+            title="Delete"
+            className={`flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-[12px] font-medium hover:bg-[var(--ui-fill)] ${confirmDelete ? "text-[var(--dx-danger)]" : "text-[var(--ui-tertiary)]"}`}
+          >
+            {confirmDelete ? "Delete?" : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13" /></svg>
+            )}
+          </button>
+        </div>
+        {error && <p role="alert" className="px-8 text-[13px] text-[var(--dx-danger)]">{error}</p>}
+        <div className="mx-auto flex min-h-0 w-full max-w-[680px] flex-1 flex-col gap-3 px-8 pb-6 pt-2">
+          <input
+            value={draft.title}
+            onChange={(e) => set({ title: e.target.value })}
+            placeholder="Title"
+            aria-label="Title"
+            maxLength={200}
+            className="w-full shrink-0 bg-transparent text-[24px] font-bold tracking-[-0.02em] outline-none placeholder:text-[var(--ui-tertiary)]"
+          />
+          <textarea
+            ref={bodyRef}
+            autoFocus={initial.id === null}
+            value={draft.body}
+            onChange={(e) => set({ body: e.target.value })}
+            placeholder="Start writing…"
+            aria-label="Note"
+            maxLength={20000}
+            className="min-h-0 w-full flex-1 resize-none bg-transparent text-[15px] leading-[1.7] outline-none placeholder:text-[var(--ui-tertiary)]"
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="cal space-y-4">

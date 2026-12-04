@@ -30,6 +30,7 @@ from devtrack.storage.job_store import (
     SQLiteJobStore,
     WorkEntryNotFoundError,
 )
+from devtrack.storage.note_store import NoteNotFoundError, SQLiteNoteStore
 from devtrack.storage.task_store import SQLiteTaskStore, TaskNotFoundError
 from typing import Literal
 
@@ -619,6 +620,56 @@ def delete_task(task_id: int):
     except LookupError as exc:
         raise _task_error(exc) from exc
     return {"status": "deleted", "id": task_id}
+
+
+# ------------------------------------------
+# Notes
+# ------------------------------------------
+
+
+class NoteRequest(BaseModel):
+    title: str = Field(default="", max_length=200)
+    body: str = Field(default="", max_length=20000)
+    pinned: bool = False
+    color: Literal[
+        "none", "yellow", "green", "blue", "pink", "purple"
+    ] = "none"
+
+
+def _note_error(exc: Exception) -> HTTPException:
+    if isinstance(exc, NoteNotFoundError):
+        return HTTPException(status_code=404, detail="Note not found.")
+    return HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/notes")
+def list_notes():
+    return {"notes": SQLiteNoteStore().list_notes()}
+
+
+@app.post("/api/notes", status_code=201)
+def create_note(payload: NoteRequest):
+    try:
+        return SQLiteNoteStore().create_note(**payload.model_dump())
+    except ValueError as exc:
+        raise _note_error(exc) from exc
+
+
+@app.put("/api/notes/{note_id}")
+def update_note(note_id: int, payload: NoteRequest):
+    try:
+        return SQLiteNoteStore().update_note(note_id, **payload.model_dump())
+    except (ValueError, LookupError) as exc:
+        raise _note_error(exc) from exc
+
+
+@app.post("/api/notes/{note_id}/delete")
+def delete_note(note_id: int):
+    try:
+        SQLiteNoteStore().delete_note(note_id)
+    except LookupError as exc:
+        raise _note_error(exc) from exc
+    return {"status": "deleted", "id": note_id}
 
 
 # ------------------------------------------
