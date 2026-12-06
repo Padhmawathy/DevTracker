@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.webkit.JavascriptInterface
+import org.json.JSONArray
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -62,6 +63,32 @@ class DevTrackNative(private val activity: Activity) {
     @JavascriptInterface
     fun openAppSettings(): Boolean =
         launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
+
+    /**
+     * Replaces every planned reminder with the given plan, as alarm-clock alarms.
+     * `json` is [{"id":n,"at":epochMillis,"title":"..","body":".."}, ...]. False if it could not be set.
+     */
+    @JavascriptInterface
+    fun replacePlan(json: String): Boolean = try {
+        val arr = JSONArray(json)
+        val plan = (0 until arr.length()).map {
+            val o = arr.getJSONObject(it)
+            DevTrackAlarms.Alarm(o.getInt("id"), o.getLong("at"), o.getString("title"), o.getString("body"))
+        }
+        DevTrackAlarms.replacePlan(activity.applicationContext, plan)
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    /** A single reminder (the test button), left alone when the plan is replaced. */
+    @JavascriptInterface
+    fun ringAt(id: Int, atMillis: Long, title: String, body: String): Boolean = try {
+        DevTrackAlarms.ringAt(activity.applicationContext, DevTrackAlarms.Alarm(id, atMillis, title, body))
+        true
+    } catch (_: Exception) {
+        false
+    }
 
     /** Opens a screen; false if this phone has no such screen. Runs on the UI thread and waits. */
     private fun launch(intent: Intent): Boolean {

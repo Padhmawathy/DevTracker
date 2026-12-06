@@ -12,6 +12,8 @@ interface Bridge {
   requestBatteryExemption(): boolean;
   openAutostartSettings(): boolean;
   openAppSettings(): boolean;
+  replacePlan?(json: string): boolean;
+  ringAt?(id: number, atMillis: number, title: string, body: string): boolean;
 }
 
 function bridge(): Bridge | null {
@@ -25,6 +27,37 @@ export function batteryUnrestricted(): boolean | null {
     return bridge()?.batteryUnrestricted() ?? null;
   } catch {
     return null;
+  }
+}
+
+export interface NativeAlarm {
+  id: number;
+  at: number;
+  title: string;
+  body: string;
+}
+
+/**
+ * Sets reminders as alarm-clock alarms, which Android fires on the second even
+ * when the phone is idle. False when this build has no such helper (the caller
+ * then schedules them through the notification plugin instead).
+ */
+export function replaceNativePlan(plan: NativeAlarm[]): boolean {
+  try {
+    const b = bridge();
+    return typeof b?.replacePlan === "function" ? b.replacePlan(JSON.stringify(plan)) : false;
+  } catch {
+    return false;
+  }
+}
+
+/** One reminder that a plan refresh leaves alone (the test button). False if unsupported. */
+export function ringNativeAt(id: number, at: number, title: string, body: string): boolean {
+  try {
+    const b = bridge();
+    return typeof b?.ringAt === "function" ? b.ringAt(id, at, title, body) : false;
+  } catch {
+    return false;
   }
 }
 

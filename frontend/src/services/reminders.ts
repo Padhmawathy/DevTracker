@@ -6,6 +6,7 @@
 import { IS_ANDROID } from "../lib/platform";
 import { staleReminders } from "../lib/staleReminders";
 import type { StoreData } from "./localStore";
+import { replaceNativePlan, ringNativeAt } from "./nativeAndroid";
 import { isOurReminderId, planReminders } from "./reminderPlan";
 
 const CHANNEL_ID = "reminders";
@@ -68,6 +69,7 @@ const TEST_ID = 999;
 export async function sendTestReminder(): Promise<boolean> {
   if (!(await ensureNotificationPermission())) return false;
   await ensureChannel();
+  if (ringNativeAt(TEST_ID, Date.now() + 5000, "Test reminder", "Reminders are working.")) return true;
   const { Schedule } = await import("@tauri-apps/plugin-notification");
   const { invoke } = await import("@tauri-apps/api/core");
   await invoke("plugin:notification|notify", {
@@ -99,10 +101,15 @@ async function sync(data: StoreData): Promise<void> {
   const ours = (await n.pending()).map((p) => p.id).filter(isOurReminderId);
   if (ours.length) await n.cancel(ours);
 
-  // Sent through the plugin command (not sendNotification) so a failure is
-  // reported here instead of vanishing as an unhandled rejection.
+  const plan = planReminders(data, new Date());
+  // Preferred: alarm-clock alarms, which fire on the second and survive phone battery managers.
+  if (replaceNativePlan(plan.map((r) => ({ id: r.id, at: r.at.getTime(), title: r.title, body: r.body })))) return;
+
+  // Fallback (a build without the helper): the notification plugin's alarms. Sent
+  // through the plugin command (not sendNotification) so a failure is reported
+  // here instead of vanishing as an unhandled rejection.
   const { invoke } = await import("@tauri-apps/api/core");
-  for (const r of planReminders(data, new Date())) {
+  for (const r of plan) {
     try {
       await invoke("plugin:notification|notify", {
         options: {

@@ -104,9 +104,10 @@ jobs:
           android=frontend/src-tauri/gen/android/app
           dest=$(dirname "$(find "$android/src/main/java" -name MainActivity.kt | head -n1)")
           [ -n "$dest" ] && [ "$dest" != "." ] || { echo "::error::MainActivity.kt not found"; exit 1; }
-          cp frontend/src-tauri/android-extra/MainActivity.kt frontend/src-tauri/android-extra/DevTrackNative.kt "$dest/"
+          cp frontend/src-tauri/android-extra/*.kt "$dest/"
           grep -q "^package com.padhmawathy.devtrack" "$dest/MainActivity.kt" || { echo "::error::unexpected package"; exit 1; }
-          sed -i '0,/<application/s//<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" \/>\n    <application/' "$android/src/main/AndroidManifest.xml"
+          python3 frontend/src-tauri/android-extra/patch_manifest.py "$android/src/main/AndroidManifest.xml"
+          grep -q DevTrackAlarmReceiver "$android/src/main/AndroidManifest.xml" || { echo "::error::receiver patch failed"; exit 1; }
           grep -q REQUEST_IGNORE_BATTERY "$android/src/main/AndroidManifest.xml" || { echo "::error::battery permission patch failed"; exit 1; }
           # Release builds shrink code: keep the methods the page calls.
           printf '%s\n' '-keepclassmembers class com.padhmawathy.devtrack.DevTrackNative { @android.webkit.JavascriptInterface <methods>; }' >> "$android/proguard-rules.pro"
