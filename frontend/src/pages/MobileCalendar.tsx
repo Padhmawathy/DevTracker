@@ -15,6 +15,7 @@ import {
 import { todayIso } from "../lib/dates";
 import { useBackClose } from "../lib/useBackClose";
 import { ensureNotificationPermission } from "../services/reminders";
+import { askBatteryOnce } from "../services/nativeAndroid";
 import "./calendar.css";
 
 /** A personal calendar for the phone: events plus tasks with due dates. */
@@ -127,6 +128,7 @@ function EventForm({ initial, onDone }: { initial: Form; onDone: (changed: boole
     };
     try {
       const allowed = payload.alert === null || (await ensureNotificationPermission());
+      if (payload.alert !== null && allowed) askBatteryOnce();
       if (form.id === null) await createEvent(payload);
       else await updateEvent(form.id, payload);
       onDone(true, allowed ? undefined : "Saved, but notifications are off for DevTrack, so the reminder won’t ring. Turn them on in Android Settings → Apps → DevTrack.");

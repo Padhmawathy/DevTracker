@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { IS_ANDROID } from "../lib/platform";
 import { useBackClose } from "../lib/useBackClose";
+import { batteryUnrestricted, openAutostartSettings, requestBatteryExemption, strictMaker } from "../services/nativeAndroid";
 import { remindersAllowed, sendTestReminder } from "../services/reminders";
 
 const row = "flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[15px]";
@@ -12,12 +13,14 @@ export function RemindersSection() {
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [battery, setBattery] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!IS_ANDROID) return;
     let cancelled = false;
     const check = () => {
       remindersAllowed().then((value) => !cancelled && setAllowed(value));
+      setBattery(batteryUnrestricted());
     };
     check();
     // The person may come back from Android's settings with a new answer.
@@ -52,10 +55,33 @@ export function RemindersSection() {
             {!IS_ANDROID ? "On the phone only" : allowed === null ? "Checking…" : allowed ? "Allowed" : "Off"}
           </span>
         </div>
+        {battery !== null && (
+          <>
+            <div className={row}>
+              <span>Runs in background</span>
+              <span className={`text-[14px] ${battery ? "text-[#30d158]" : "text-[#ff9f0a]"}`}>{battery ? "Allowed" : "Restricted"}</span>
+            </div>
+            {!battery && (
+              <button type="button" onClick={() => { requestBatteryExemption(); }} className={`${row} font-medium text-[#4da3ff] active:bg-[var(--ui-fill)]`}>
+                Allow background use
+              </button>
+            )}
+            {strictMaker() && (
+              <button type="button" onClick={() => { openAutostartSettings(); }} className={`${row} font-medium text-[#4da3ff] active:bg-[var(--ui-fill)]`}>
+                Open autostart settings
+              </button>
+            )}
+          </>
+        )}
         <button type="button" disabled={!IS_ANDROID || busy} onClick={() => void test()} className={`${row} font-medium text-[#4da3ff] active:bg-[var(--ui-fill)] disabled:opacity-50`}>
           Send test reminder
         </button>
       </div>
+      {battery === false && (
+        <p className="px-1 text-[13px] leading-relaxed text-[var(--ui-secondary)]">
+          Without this, your phone can hold reminders back until you open DevTrack. On some phones also turn on autostart and keep DevTrack locked in recent apps.
+        </p>
+      )}
       {message && <p role="status" className="px-1 text-[13px] leading-relaxed text-[var(--ui-secondary)]">{message}</p>}
     </section>
   );

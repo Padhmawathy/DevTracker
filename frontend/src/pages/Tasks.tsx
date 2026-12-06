@@ -18,6 +18,7 @@ import { dailyReminder, effectiveDue } from "../lib/repeat";
 import { useBackClose } from "../lib/useBackClose";
 import { defaultReminder } from "../lib/dates";
 import { ensureNotificationPermission } from "../services/reminders";
+import { askBatteryOnce } from "../services/nativeAndroid";
 import { BellIcon, ListBadge, PriorityFlag, RepeatIcon } from "../components/TaskIcons";
 import "./calendar.css";
 
@@ -317,6 +318,7 @@ export default function Tasks() {
     try {
       const remind = quickRemind;
       const allowed = !remind || (await ensureNotificationPermission());
+      if (remind && allowed) askBatteryOnce();
       const created = await createTask({
         title,
         notes: null,
@@ -368,6 +370,7 @@ export default function Tasks() {
     setError("");
     try {
       const allowed = !draft.remind_at || (await ensureNotificationPermission());
+      if (draft.remind_at && allowed) askBatteryOnce();
       const updated = await updateTask(selectedTask.id, draftToPayload(draft));
       replaceTask(updated);
       selectTask(null); // saved: close the editor
