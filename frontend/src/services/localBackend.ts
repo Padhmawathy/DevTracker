@@ -13,6 +13,8 @@ import {
   type LocalResponse,
   type StoreData,
 } from "./localStore";
+import { clearDoneTaps, doneTaps } from "./nativeAndroid";
+import { applyDoneTaps } from "./reminderActions";
 import { syncReminders } from "./reminders";
 
 const PREVIEW_KEY = "devtrack.mobile-preview.data";
@@ -47,14 +49,41 @@ let loaded: Promise<StoreData> | null = null;
 // Requests run one at a time so a save never races the next change.
 let queue: Promise<unknown> = Promise.resolve();
 
+/** Fired when data changed without a screen asking for it. */
+export const DATA_CHANGED_EVENT = "devtrack:data-changed";
+
+/** Saves "Done" taps made on notifications. Must run inside `queue`. */
+async function takeDoneTaps(data: StoreData): Promise<void> {
+  const taps = doneTaps();
+  if (!taps.length) return;
+  const draft: StoreData = structuredClone(data);
+  if (applyDoneTaps(draft, taps)) {
+    await writeSaved(draft);
+    Object.assign(data, draft);
+    window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+  }
+  clearDoneTaps(taps);
+}
+
+/** On opening the app: apply notification taps first, then re-plan reminders. */
+function refresh(): void {
+  queue = queue
+    .then(async () => {
+      const data = await store();
+      await takeDoneTaps(data);
+      syncReminders(data);
+    })
+    .catch((err) => console.warn("[DevTrack] could not refresh reminders", err));
+}
+
 function store(): Promise<StoreData> {
   if (!loaded) {
     loaded = readSaved();
     // Re-plan reminders each time the app starts (alarms can be lost on reboot).
-    loaded.then(syncReminders, () => undefined);
+    refresh();
     // Coming back to an app that stayed open counts as opening it too.
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") loaded?.then(syncReminders, () => undefined);
+      if (document.visibilityState === "visible") refresh();
     });
   }
   return loaded;
@@ -63,6 +92,7 @@ function store(): Promise<StoreData> {
 export function localRequest(req: LocalRequest): Promise<LocalResponse> {
   const run = queue.then(async () => {
     const data = await store();
+    await takeDoneTaps(data);
     // Work on a copy so a failed save leaves memory matching the file.
     const draft: StoreData = structuredClone(data);
     const result = handleLocalRequest(draft, req);

@@ -9,6 +9,7 @@ import MobileCalendar from "./pages/MobileCalendar";
 import Notes from "./pages/Notes";
 import { getThemePreference, setThemePreference, type ThemePreference } from "./theme";
 import { usePager } from "./lib/usePager";
+import { DATA_CHANGED_EVENT } from "./services/localBackend";
 import { getDeveloperProfile, updateDeveloperProfile, type DeveloperProfile } from "./services/api";
 import "./pages/calendar.css";
 
@@ -131,6 +132,14 @@ function More() {
 
 export default function MobileApp() {
   const [tab, setTab] = useState<Tab>(readTab);
+  // Reloads Today and Tasks when a task is ticked from its notification.
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    const reload = () => setVersion((v) => v + 1);
+    window.addEventListener(DATA_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, reload);
+  }, []);
 
   function open(next: Tab) {
     setTab(next);
@@ -176,6 +185,7 @@ export default function MobileApp() {
             style={side === 0 ? undefined : { position: "absolute", top, left: `${side * 100}%`, width: "100%", height: "100vh", overflow: "clip" }}
           >
             <div
+              key={key === "today" || key === "tasks" ? version : 0}
               className="mx-auto w-full max-w-[640px] px-4"
               style={{
                 paddingTop: "calc(env(safe-area-inset-top) + 16px)",
