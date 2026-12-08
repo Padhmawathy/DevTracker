@@ -5,6 +5,7 @@
  * off the phone, or in a build without the helper.
  */
 import { IS_ANDROID } from "../lib/platform";
+import type { DoneTap } from "./reminderActions";
 
 interface Bridge {
   maker(): string;
@@ -13,6 +14,10 @@ interface Bridge {
   openAutostartSettings(): boolean;
   openAppSettings(): boolean;
   replacePlan?(json: string): boolean;
+  doneTaps?(): string;
+  clearDoneTaps?(json: string): void;
+  repeatUntilDone?(): boolean;
+  setRepeatUntilDone?(on: boolean): void;
   ringAt?(id: number, atMillis: number, title: string, body: string): boolean;
 }
 
@@ -35,6 +40,45 @@ export interface NativeAlarm {
   at: number;
   title: string;
   body: string;
+  key: string;
+  stamp: string;
+  canDone: boolean;
+}
+
+/** "Done" buttons tapped on notifications and not yet applied to the data. */
+export function doneTaps(): DoneTap[] {
+  try {
+    const text = bridge()?.doneTaps?.();
+    return text ? (JSON.parse(text) as DoneTap[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Forgets taps once they are saved. */
+export function clearDoneTaps(taps: DoneTap[]): void {
+  try {
+    bridge()?.clearDoneTaps?.(JSON.stringify(taps));
+  } catch {
+    // They are ignored next time, as their tasks are already done.
+  }
+}
+
+/** Whether task reminders ring again until acted on; null if this build can't. */
+export function repeatUntilDone(): boolean | null {
+  try {
+    return bridge()?.repeatUntilDone?.() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function setRepeatUntilDone(on: boolean): void {
+  try {
+    bridge()?.setRepeatUntilDone?.(on);
+  } catch {
+    // The switch then shows the old value on the next visit.
+  }
 }
 
 /**
@@ -42,10 +86,10 @@ export interface NativeAlarm {
  * when the phone is idle. False when this build has no such helper (the caller
  * then schedules them through the notification plugin instead).
  */
-export function replaceNativePlan(plan: NativeAlarm[]): boolean {
+export function replaceNativePlan(alarms: NativeAlarm[], live: Record<string, string>): boolean {
   try {
     const b = bridge();
-    return typeof b?.replacePlan === "function" ? b.replacePlan(JSON.stringify(plan)) : false;
+    return typeof b?.replacePlan === "function" ? b.replacePlan(JSON.stringify({ alarms, live })) : false;
   } catch {
     return false;
   }

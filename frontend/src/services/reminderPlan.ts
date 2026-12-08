@@ -10,6 +10,26 @@ export interface PlannedReminder {
   at: Date;
   title: string;
   body: string;
+  /** What it reminds about, "task:5" or "event:3". */
+  key: string;
+  /** The reminder setting it came from; a change makes old snoozes and buttons void. */
+  stamp: string;
+  /** Whether the notification may offer "Done". */
+  canDone: boolean;
+}
+
+const eventStamp = (e: StoreData["events"][number]) => `${e.date}|${e.start_time ?? ""}|${e.alert}`;
+
+/** Every reminder still wanted, as key → stamp. Snoozes of anything else are dropped. */
+export function liveReminders(data: StoreData): Record<string, string> {
+  const live: Record<string, string> = {};
+  for (const t of data.tasks) {
+    if (t.status !== "done" && t.remind_at) live[`task:${t.id}`] = t.remind_at;
+  }
+  for (const e of data.events) {
+    if (e.alert !== null && e.alert !== undefined) live[`event:${e.id}`] = eventStamp(e);
+  }
+  return live;
 }
 
 /** Ids we own: tasks 1,000,000+, events 2,000,000+, repeating tasks 500,000,000+. */
@@ -61,7 +81,16 @@ export function planReminders(data: StoreData, now: Date, horizonDays = 30, max 
     const time = t.remind_at.slice(11, 16);
     const repeat = t.repeat ?? "none";
     const add = (id: number, at: Date) =>
-      out.push({ id, at, title: t.title, body: t.due_date && t.due_date < iso(at) ? "Overdue task" : "Task reminder" });
+      out.push({
+        id,
+        at,
+        title: t.title,
+        body: t.due_date && t.due_date < iso(at) ? "Overdue task" : "Task reminder",
+        key: `task:${t.id}`,
+        stamp: t.remind_at!,
+        // A repeating task cannot be ticked before its day.
+        canDone: repeat === "none" || (t.due_date ?? anchor) <= iso(at),
+      });
 
     if (repeat === "none") {
       const at = localDate(anchor, time);
@@ -88,7 +117,15 @@ export function planReminders(data: StoreData, now: Date, horizonDays = 30, max 
       const at = new Date(start.getTime() - e.alert! * 60_000);
       if (at <= now || at > horizon) return;
       const when = e.start_time ? `${dayWord(start, at)} at ${clock(start)}` : `${dayWord(start, at)} · All day`;
-      out.push({ id: EVENT_ID_BASE + e.id * 1000 + index, at, title: e.title, body: when });
+      out.push({
+        id: EVENT_ID_BASE + e.id * 1000 + index,
+        at,
+        title: e.title,
+        body: when,
+        key: `event:${e.id}`,
+        stamp: eventStamp(e),
+        canDone: false,
+      });
     });
   }
 

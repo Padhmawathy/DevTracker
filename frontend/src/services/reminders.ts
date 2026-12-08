@@ -7,7 +7,7 @@ import { IS_ANDROID } from "../lib/platform";
 import { staleReminders } from "../lib/staleReminders";
 import type { StoreData } from "./localStore";
 import { replaceNativePlan, ringNativeAt } from "./nativeAndroid";
-import { isOurReminderId, planReminders } from "./reminderPlan";
+import { isOurReminderId, liveReminders, planReminders } from "./reminderPlan";
 
 const CHANNEL_ID = "reminders";
 let channelReady = false;
@@ -103,7 +103,7 @@ async function sync(data: StoreData): Promise<void> {
 
   const plan = planReminders(data, new Date());
   // Preferred: alarm-clock alarms, which fire on the second and survive phone battery managers.
-  if (replaceNativePlan(plan.map((r) => ({ id: r.id, at: r.at.getTime(), title: r.title, body: r.body })))) return;
+  if (replaceNativePlan(plan.map((r) => ({ ...r, at: r.at.getTime() })), liveReminders(data))) return;
 
   // Fallback (a build without the helper): the notification plugin's alarms. Sent
   // through the plugin command (not sendNotification) so a failure is reported

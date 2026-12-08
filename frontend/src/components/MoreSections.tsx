@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { IS_ANDROID } from "../lib/platform";
 import { useBackClose } from "../lib/useBackClose";
-import { batteryUnrestricted, openAutostartSettings, requestBatteryExemption, strictMaker } from "../services/nativeAndroid";
+import { batteryUnrestricted, openAutostartSettings, repeatUntilDone, requestBatteryExemption, setRepeatUntilDone, strictMaker } from "../services/nativeAndroid";
 import { remindersAllowed, sendTestReminder } from "../services/reminders";
 
 const row = "flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[15px]";
@@ -14,6 +14,7 @@ export function RemindersSection() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [battery, setBattery] = useState<boolean | null>(null);
+  const [repeat, setRepeat] = useState<boolean | null>(repeatUntilDone);
 
   useEffect(() => {
     if (!IS_ANDROID) return;
@@ -73,6 +74,24 @@ export function RemindersSection() {
             )}
           </>
         )}
+        {repeat !== null && (
+          <label className={row}>
+            <span>
+              Repeat until done
+              <span className="block text-[13px] text-[var(--ui-secondary)]">Tasks ring again every 10 minutes, up to 5 times</span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={repeat}
+              onChange={(e) => {
+                setRepeatUntilDone(e.target.checked);
+                setRepeat(e.target.checked);
+              }}
+              className="h-5 w-5 shrink-0 accent-[#30d158]"
+            />
+          </label>
+        )}
         <button type="button" disabled={!IS_ANDROID || busy} onClick={() => void test()} className={`${row} font-medium text-[#4da3ff] active:bg-[var(--ui-fill)] disabled:opacity-50`}>
           Send test reminder
         </button>
@@ -90,6 +109,7 @@ export function RemindersSection() {
 const GUIDE: [string, string[]][] = [
   ["Add a task", ["On Today, type in “Add a task for today” and tap Add.", "Or open Tasks, type the name and press Enter."]],
   ["Get a daily reminder", ["Open Tasks and type the name.", "Tap the bell, then turn Repeat on.", "Pick a time, tap Done and press Enter."]],
+  ["From a notification", ["Tap Done to tick the task off, or snooze it for 10 minutes or 1 hour.", "Swipe it away to stop it repeating."]],
   ["Tick it off", ["Tap the circle when you’ve done it.", "A repeating task comes back for its next day. You can’t tick that one early."]],
   ["My week", ["Open it from Today to see what you finished, your streaks and what’s coming up."]],
   ["Calendar and Notes", ["Put appointments and birthdays in Calendar, and lists or ideas in Notes."]],

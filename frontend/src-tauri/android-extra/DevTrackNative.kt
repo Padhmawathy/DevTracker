@@ -9,7 +9,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.webkit.JavascriptInterface
-import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -66,16 +66,17 @@ class DevTrackNative(private val activity: Activity) {
 
     /**
      * Replaces every planned reminder with the given plan, as alarm-clock alarms.
-     * `json` is [{"id":n,"at":epochMillis,"title":"..","body":".."}, ...]. False if it could not be set.
+     * `json` is {"alarms":[{"id":n,"at":epochMillis,"title":"..","body":"..","key":"task:5",
+     * "stamp":"..","canDone":bool}, ...],"live":{"task:5":"stamp", ...}}. False if it could not be set.
      */
     @JavascriptInterface
     fun replacePlan(json: String): Boolean = try {
-        val arr = JSONArray(json)
-        val plan = (0 until arr.length()).map {
-            val o = arr.getJSONObject(it)
-            DevTrackAlarms.Alarm(o.getInt("id"), o.getLong("at"), o.getString("title"), o.getString("body"))
-        }
-        DevTrackAlarms.replacePlan(activity.applicationContext, plan)
+        val root = JSONObject(json)
+        val arr = root.getJSONArray("alarms")
+        val plan = (0 until arr.length()).map { DevTrackAlarms.Alarm.fromJson(arr.getJSONObject(it)) }
+        val liveJson = root.getJSONObject("live")
+        val live = liveJson.keys().asSequence().associateWith { liveJson.getString(it) }
+        DevTrackAlarms.replacePlan(activity.applicationContext, plan, live)
         true
     } catch (_: Exception) {
         false
@@ -84,11 +85,24 @@ class DevTrackNative(private val activity: Activity) {
     /** A single reminder (the test button), left alone when the plan is replaced. */
     @JavascriptInterface
     fun ringAt(id: Int, atMillis: Long, title: String, body: String): Boolean = try {
-        DevTrackAlarms.ringAt(activity.applicationContext, DevTrackAlarms.Alarm(id, atMillis, title, body))
+        DevTrackAlarms.ringAt(activity.applicationContext, DevTrackAlarms.Alarm(id, atMillis, title, body, "test"))
         true
     } catch (_: Exception) {
         false
     }
+
+    /** "Done" taps not yet saved, as [{"taskId":n,"stamp":"..","at":epochMillis}, ...]. */
+    @JavascriptInterface
+    fun doneTaps(): String = DevTrackAlarms.doneTaps(activity.applicationContext)
+
+    @JavascriptInterface
+    fun clearDoneTaps(json: String) = DevTrackAlarms.clearDoneTaps(activity.applicationContext, json)
+
+    @JavascriptInterface
+    fun repeatUntilDone(): Boolean = DevTrackAlarms.repeatUntilDone(activity.applicationContext)
+
+    @JavascriptInterface
+    fun setRepeatUntilDone(on: Boolean) = DevTrackAlarms.setRepeatUntilDone(activity.applicationContext, on)
 
     /** Opens a screen; false if this phone has no such screen. Runs on the UI thread and waits. */
     private fun launch(intent: Intent): Boolean {

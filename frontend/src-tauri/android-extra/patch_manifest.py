@@ -6,6 +6,7 @@ text = open(path, encoding="utf-8").read()
 
 permission = '<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />'
 receivers = """    <receiver android:name="com.padhmawathy.devtrack.DevTrackAlarmReceiver" android:exported="false" />
+    <receiver android:name="com.padhmawathy.devtrack.DevTrackActionReceiver" android:exported="false" />
     <receiver android:name="com.padhmawathy.devtrack.DevTrackBootReceiver" android:exported="false">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED" />

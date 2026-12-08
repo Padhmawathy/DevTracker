@@ -107,6 +107,7 @@ jobs:
           cp frontend/src-tauri/android-extra/*.kt "$dest/"
           grep -q "^package com.padhmawathy.devtrack" "$dest/MainActivity.kt" || { echo "::error::unexpected package"; exit 1; }
           python3 frontend/src-tauri/android-extra/patch_manifest.py "$android/src/main/AndroidManifest.xml"
+          grep -q DevTrackActionReceiver "$android/src/main/AndroidManifest.xml" || { echo "::error::action receiver patch failed"; exit 1; }
           grep -q DevTrackAlarmReceiver "$android/src/main/AndroidManifest.xml" || { echo "::error::receiver patch failed"; exit 1; }
           grep -q REQUEST_IGNORE_BATTERY "$android/src/main/AndroidManifest.xml" || { echo "::error::battery permission patch failed"; exit 1; }
           # Release builds shrink code: keep the methods the page calls.
