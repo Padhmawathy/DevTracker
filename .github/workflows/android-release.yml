@@ -10,6 +10,10 @@
 #   ANDROID_KEYSTORE_PASSWORD its password
 # Always sign with the same key: Android only installs an update over the
 # existing app (keeping its data) when the signature matches.
+#
+# Without those secrets (a copy of the repository, say) the build still runs and
+# makes DevTrack-<version>-android-test.apk: a separate "<id>.test" app signed
+# with a throwaway key. It installs beside the real app, never over it.
 
 name: Android release build
 
@@ -34,6 +38,7 @@ jobs:
     env:
       NDK_VERSION: "27.2.12479018"
       BUILD_TOOLS: "35.0.0"
+      HAVE_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
 
     steps:
       - name: Check out code
@@ -113,6 +118,16 @@ jobs:
           # Release builds shrink code: keep the methods the page calls.
           printf '%s\n' '-keepclassmembers class com.padhmawathy.devtrack.DevTrackNative { @android.webkit.JavascriptInterface <methods>; }' >> "$android/proguard-rules.pro"
 
+      # Test build only: a different app id, so it sits beside the real app.
+      - name: Give the test build its own app id
+        if: env.HAVE_KEY != 'true'
+        run: |
+          set -euo pipefail
+          gradle=frontend/src-tauri/gen/android/app/build.gradle.kts
+          grep -q 'applicationId = "com.padhmawathy.devtrack"' "$gradle" || { echo "::error::applicationId not found in $gradle"; exit 1; }
+          sed -i 's/applicationId = "com.padhmawathy.devtrack"/&\n        applicationIdSuffix = ".test"/' "$gradle"
+          grep -q 'applicationIdSuffix = ".test"' "$gradle" || { echo "::error::app id patch failed"; exit 1; }
+
       # Same progress-ring logo as the desktop app.
       - name: Generate app icons
         working-directory: frontend
@@ -140,13 +155,16 @@ jobs:
           "$tools/zipalign" -f -p 4 "$unsigned" out/aligned.apk
 
           if [ -z "${KEYSTORE_BASE64}" ] || [ -z "${KEYSTORE_PASSWORD}" ]; then
-            if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
-              echo "::notice::No signing key available here; the build was checked but not signed."
-              echo "name=" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            echo "::error::Add ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD repository secrets."
-            exit 1
+            echo "::notice::No signing key here: signing a separate test app with a throwaway key."
+            keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storetype PKCS12 -alias test \
+              -keyalg RSA -keysize 2048 -validity 3650 -storepass testtest -dname "CN=DevTrack test"
+            "$tools/apksigner" sign \
+              --ks "$RUNNER_TEMP/test.p12" --ks-type PKCS12 --ks-pass pass:testtest \
+              --out "out/${name}-test.apk" out/aligned.apk
+            rm -f out/aligned.apk "$RUNNER_TEMP/test.p12"
+            "$tools/apksigner" verify "out/${name}-test.apk"
+            echo "name=${name}-test" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
           echo "${KEYSTORE_BASE64}" | base64 --decode > "$RUNNER_TEMP/release.p12"
