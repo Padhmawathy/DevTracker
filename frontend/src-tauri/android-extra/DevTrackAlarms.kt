@@ -31,6 +31,7 @@ object DevTrackAlarms {
     private const val FOLLOW = "followups"
     private const val DONE = "done_taps"
     private const val REPEAT = "repeat_until_done"
+    private const val RANG = "rang_days"
     private const val CHANNEL = "reminders"
 
     /** Ids at or above this belong to the planner; lower ones (the test reminder) are left alone. */
@@ -143,11 +144,46 @@ object DevTrackAlarms {
         save(context, load(context, FOLLOW) + a, FOLLOW)
     }
 
+    /**
+     * Task reminders are per day: once a task has rung and was not finished, its
+     * reminders on later days stay silent. `rang` maps "task:5|<setting>" to the
+     * day it rang; finishing or re-timing the task changes the setting, which
+     * clears the entry (see replacePlan), and a "Done" tap clears it at once.
+     */
+    private fun rangDays(context: Context): JSONObject = try {
+        JSONObject(prefs(context).getString(RANG, null) ?: "{}")
+    } catch (_: Exception) {
+        JSONObject()
+    }
+
+    private fun mark(a: Alarm) = "${a.key}|${a.stamp}"
+
+    private fun dayOf(millis: Long): String =
+        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(millis))
+
+    /** True if this task already rang on an earlier day and is still not done. */
+    private fun missedEarlierDay(context: Context, a: Alarm): Boolean {
+        if (!a.key.startsWith("task:") || a.stamp.isEmpty()) return false
+        val days = rangDays(context)
+        val today = dayOf(a.at)
+        val before = days.optString(mark(a), "")
+        if (before.isEmpty()) {
+            days.put(mark(a), today)
+            prefs(context).edit().putString(RANG, days.toString()).apply()
+            return false
+        }
+        return before < today
+    }
+
     /** A reminder is due: show it and, if asked to, set it to ring again. */
     @Synchronized
     fun ring(context: Context, a: Alarm, followed: Boolean) {
         if (followed) save(context, load(context, FOLLOW).filter { it.key != a.key }, FOLLOW)
-        else forget(context, a.id)
+        else {
+            forget(context, a.id)
+            // An earlier day's reminder went unanswered: do not nag on following days.
+            if (missedEarlierDay(context, a)) return
+        }
         show(context, a)
         if (repeatUntilDone(context) && a.key.startsWith("task:") && a.repeat < MAX_REPEATS) {
             val next = System.currentTimeMillis() + REPEAT_MINUTES * 60_000L
@@ -167,6 +203,8 @@ object DevTrackAlarms {
     fun done(context: Context, a: Alarm) {
         notifications(context).cancel(a.id)
         dropFollowUps(context) { it.key == a.key }
+        val days = rangDays(context)
+        if (days.remove(mark(a)) != null) prefs(context).edit().putString(RANG, days.toString()).apply()
         val taskId = a.key.removePrefix("task:").toIntOrNull() ?: return
         val taps = JSONArray(doneTaps(context))
         taps.put(JSONObject().put("taskId", taskId).put("stamp", a.stamp).put("at", System.currentTimeMillis()))
@@ -218,6 +256,16 @@ object DevTrackAlarms {
     fun replacePlan(context: Context, plan: List<Alarm>, wanted: Map<String, String>) {
         // Ticked off, deleted or re-timed in the app: forget its snooze.
         dropFollowUps(context) { it.key != "test" && wanted[it.key] != it.stamp }
+        // Finished, deleted or re-timed tasks start fresh.
+        val days = rangDays(context)
+        val stale = days.keys().asSequence().filter { m ->
+            val key = m.substringBefore('|')
+            wanted[key] != m.substringAfter('|')
+        }.toList()
+        if (stale.isNotEmpty()) {
+            stale.forEach { days.remove(it) }
+            prefs(context).edit().putString(RANG, days.toString()).apply()
+        }
         val now = System.currentTimeMillis()
         val old = load(context)
         old.filter { it.id >= PLANNED_MIN_ID }.forEach { cancel(context, it) }
