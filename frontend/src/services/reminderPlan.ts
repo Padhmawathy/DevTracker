@@ -97,7 +97,8 @@ export function planReminders(data: StoreData, now: Date, horizonDays = 30, max 
       if (at > now && at <= horizon) add(TASK_ID_BASE + t.id, at);
       continue;
     }
-    // A repeating task rings on every occurrence while it is still open.
+    // Every upcoming occurrence is scheduled, but the phone stays silent on later
+    // days once a day's reminder went unanswered (see DevTrackAlarms.ring).
     for (let day = anchor, count = 0, i = 0; count < IDS_PER_TASK && i < 20000; i++) {
       const at = localDate(day, time);
       if (at > horizon) break;
