@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import AppIcon from "./components/AppIcon";
 import TabBar, { type TabKey } from "./components/TabBar";
 import BackupSection from "./components/BackupSection";
-import { HelpSection, RemindersSection } from "./components/MoreSections";
+import { HelpSection } from "./components/MoreSections";
 import MobileToday from "./pages/MobileToday";
 import Tasks from "./pages/Tasks";
 import MobileCalendar from "./pages/MobileCalendar";
@@ -112,8 +112,6 @@ function More() {
           </div>
         </div>
       </section>
-
-      <RemindersSection />
 
       <HelpSection />
 
